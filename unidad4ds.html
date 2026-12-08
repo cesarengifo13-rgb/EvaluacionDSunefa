@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNEFA - Constructor Visual de Formularios y Prototipos (Unidad 4)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; }
+            #canvas-wrapper { box-shadow: none !important; border: none !important; width: 100% !important; max-width: 100% !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Barra Superior Institucional (Estilo Editor Visual / CMS) -->
+    <header class="no-print bg-slate-900 text-white px-5 py-3 shadow-md flex flex-wrap justify-between items-center gap-3 border-b border-slate-800">
+        <div class="flex items-center gap-3">
+            <span class="bg-blue-600 text-white font-extrabold px-2.5 py-1 rounded-lg text-sm tracking-wide">UNEFA</span>
+            <div>
+                <h1 class="text-sm md:text-base font-bold leading-tight">Constructor Visual de Formularios y Prototipos</h1>
+                <p class="text-[11px] text-slate-400">Unidad 4: Diseño de Entradas, Salidas y Prototipos | Diseño de Sistemas</p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <!-- Selector de Modo: Editar vs Vista Previa -->
+            <div class="bg-slate-800 p-1 rounded-xl flex text-xs font-semibold border border-slate-700">
+                <button type="button" id="btn-mode-edit" onclick="setBuilderMode('edit')" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white shadow transition cursor-pointer">
+                    🛠️ Editor Visual
+                </button>
+                <button type="button" id="btn-mode-preview" onclick="setBuilderMode('preview')" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">
+                    👁️ Vista Previa Web
+                </button>
+            </div>
+
+            <button type="button" onclick="loadTemplate('citas')" class="bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer">
+                📋 Plantilla: Citas Médicas
+            </button>
+            <button type="button" onclick="loadTemplate('biblioteca')" class="bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer">
+                📚 Plantilla: Préstamos
+            </button>
+            <button type="button" onclick="exportHtmlModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow transition cursor-pointer">
+                &lt;/&gt; Obtener HTML
+            </button>
+            <button type="button" onclick="exportPdfEntrega()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow transition cursor-pointer">
+                📄 Exportar Entrega PDF
+            </button>
+        </div>
+    </header>
+
+    <!-- Área de Trabajo Principal (3 Columnas estilo WordPress / Elementor) -->
+    <main class="flex-grow grid grid-cols-1 lg:grid-cols-12 gap-0">
+
+        <!-- COLUMNA IZQUIERDA: BLOQUES / WIDGETS ARRASTRABLES O CLICABLES -->
+        <aside id="panel-blocks" class="no-print lg:col-span-3 bg-white border-r border-slate-200 p-4 space-y-5 overflow-y-auto">
+            <div>
+                <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">1. Datos del Estudiante / Grupo</h2>
+                <div class="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <input type="text" id="student-group" placeholder="Nombre del Grupo (Ej. Grupo_01)" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-blue-500 outline-none">
+                    <input type="text" id="student-names" placeholder="Integrantes (Nombres y Cédulas)" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-blue-500 outline-none">
+                    <select id="site-context" onchange="updateFormHeader()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-blue-500 outline-none">
+                        <option value="Intranet (Uso Interno / Operativo)">Entorno: Intranet (Uso Interno)</option>
+                        <option value="Internet (Portal Web Público)">Entorno: Internet (Portal Público)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">2. Bloques de Entrada (Widgets)</h2>
+                <p class="text-[11px] text-slate-400 mb-3">Haz clic para añadir campos al formulario:</p>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="addFieldBlock('text')" class="flex flex-col items-center justify-center gap-1 p-3 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-400 rounded-xl text-xs font-semibold text-slate-700 transition cursor-pointer">
+                        <span class="text-lg">🔤</span>
+                        <span>Texto Corto</span>
+                    </button>
+
+                    <button type="button" onclick="addFieldBlock('number')" class="flex flex-col items-center justify-center gap-1 p-3 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-400 rounded-xl text-xs font-semibold text-slate-700 transition cursor-pointer">
+                        <span class="text-lg">🔢</span>
+                        <span>Número / ID</span>
+                    </button>
+
+                    <button type="button" onclick="addFieldBlock('email')" class="flex flex-col items-center justify-center gap-1 p-3 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-400 rounded-xl text-xs font-semibold text-slate-700 transition cursor-pointer">
+                        <span class="text-lg">✉️</span>
+                        <span>Correo / Tel.</span>
+                    </button>
+
+                    <button type="button" onclick="addFieldBlock('date')" class="flex flex-col items-center justify-center gap-1 p-3 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-400 rounded-xl text-xs font-semibold text-slate-700 transition cursor-pointer">
+                        <span class="text-lg">📅</span>
+                        <span>Fecha / Hora</span>
+                    </button>
+
+                    <button type="button" onclick="addFieldBlock('select')" class="flex flex-col items-center justify-center gap-1 p-3 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-400 rounded-xl text-xs font-semibold text-slate-700 transition cursor-pointer">
+                        <span class="text-lg">▾</span>
+                        <span>Lista Desplegable</span>
+                    </button>
+
+                    <button type="button" onclick="addFieldBlock('radio')" class="flex flex-col items-center justify-center gap-1 p-3 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-400 rounded-xl text-xs font-semibold text-slate-700 transition cursor-pointer">
+                        <span class="text-lg">🔘</span>
+                        <span>Selección Única</span>
+                    </button>
+
+                    <button type="button" onclick="addFieldBlock('checkbox')" class="flex flex-col items-center justify-center gap-1 p-3 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-400 rounded-xl text-xs font-semibold text-slate-700 transition cursor-pointer">
+                        <span class="text-lg">☑️</span>
+                        <span>Casillas Múltiples</span>
+                    </button>
+
+                    <button type="button" onclick="addFieldBlock('textarea')" class="flex flex-col items-center justify-center gap-1 p-3 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-400 rounded-xl text-xs font-semibold text-slate-700 transition cursor-pointer">
+                        <span class="text-lg">📝</span>
+                        <span>Párrafo / Nota</span>
+                    </button>
+                </div>
+            </div>
+
+            <div>
+                <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">3. Estructura y Salida</h2>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="addFieldBlock('section')" class="flex flex-col items-center justify-center gap-1 p-3 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-xl text-xs font-semibold text-amber-900 transition cursor-pointer">
+                        <span class="text-lg">📑</span>
+                        <span>Sección / Título</span>
+                    </button>
+                    <button type="button" onclick="addFieldBlock('output_table')" class="flex flex-col items-center justify-center gap-1 p-3 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl text-xs font-semibold text-emerald-900 transition cursor-pointer">
+                        <span class="text-lg">📊</span>
+                        <span>Tabla de Salida</span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- COLUMNA CENTRAL: LIENZO VISUAL DEL FORMULARIO (CANVAS) -->
+        <section class="lg:col-span-6 p-4 md:p-8 overflow-y-auto bg-slate-100">
+            <div id="canvas-wrapper" class="max-w-2xl mx-auto bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
+                
+                <!-- Encabezado Editable del Prototipo Web -->
+                <div id="form-banner" class="bg-blue-900 text-white p-6 space-y-2">
+                    <div class="flex justify-between items-center gap-2">
+                        <span id="badge-context" class="text-[11px] font-bold uppercase tracking-wider bg-white/15 px-2.5 py-0.5 rounded-full">
+                            Intranet (Uso Interno / Operativo)
+                        </span>
+                        <span class="text-[11px] text-blue-200">Prototipo Interactivo</span>
+                    </div>
+                    <input type="text" id="form-title-input" value="Registro de Solicitud en el Sistema" oninput="syncTitleText()"
+                        class="w-full bg-transparent border-b border-transparent hover:border-blue-400 focus:border-white text-xl md:text-2xl font-extrabold text-white outline-none transition">
+                    <input type="text" id="form-desc-input" value="Complete los datos requeridos. Los campos marcados con (*) son obligatorios." oninput="syncDescText()"
+                        class="w-full bg-transparent border-b border-transparent hover:border-blue-400 focus:border-white text-xs text-blue-100 outline-none transition">
+                </div>
+
+                <!-- Cuerpo donde se apilan los bloques -->
+                <form id="live-form-canvas" onsubmit="simulateFormSubmit(event)" class="p-6 space-y-4">
+                    <div id="fields-container" class="space-y-3 min-h-[240px]">
+                        <!-- Los bloques se renderizan aquí dinámicamente -->
+                    </div>
+
+                    <!-- Botón de acción del formulario creado -->
+                    <div id="form-submit-bar" class="pt-4 border-t border-slate-200 flex flex-wrap justify-between items-center gap-3">
+                        <button type="button" onclick="clearFormValues()" class="text-xs text-slate-500 hover:text-slate-800 font-semibold cursor-pointer">
+                            Limpiar campos
+                        </button>
+                        <button type="submit" id="btn-prototype-submit" class="bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm px-6 py-2.5 rounded-xl shadow transition cursor-pointer">
+                            Guardar y Generar Comprobante
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Simulación de Salida en Pantalla tras enviar el formulario -->
+                <div id="live-output-receipt" class="hidden m-6 mt-0 p-5 bg-emerald-50 border border-emerald-200 rounded-xl space-y-3">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-sm font-bold text-emerald-900">✅ Salida en Pantalla: Comprobante de Ingreso Validado</h3>
+                        <button type="button" onclick="window.print()" class="no-print bg-white border border-emerald-300 text-emerald-800 text-xs font-bold px-3 py-1 rounded-lg hover:bg-emerald-100 cursor-pointer">
+                            🖨️ Imprimir Comprobante
+                        </button>
+                    </div>
+                    <div id="receipt-content" class="text-xs text-slate-800 space-y-1.5 bg-white p-3.5 rounded-lg border border-emerald-100"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- COLUMNA DERECHA: PROPIEDADES Y REGLAS DE VALIDACIÓN DEL BLOQUE SELECCIONADO -->
+        <aside id="panel-inspector" class="no-print lg:col-span-3 bg-white border-l border-slate-200 p-4 space-y-4 overflow-y-auto">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 border-b border-slate-200 pb-2">
+                ⚙️ Propiedades y Validación
+            </h2>
+
+            <div id="inspector-empty" class="text-center py-12 text-slate-400 text-xs space-y-2">
+                <p class="text-2xl">👆</p>
+                <p class="font-semibold text-slate-600">Selecciona un bloque en el formulario</p>
+                <p>Aquí podrás configurar su etiqueta, captura de origen, tipo de control, opciones y reglas de validación.</p>
+            </div>
+
+            <div id="inspector-form" class="hidden space-y-3.5 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Etiqueta visible (Label):</label>
+                    <input type="text" id="prop-label" oninput="updateSelectedProp('label', this.value)" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 outline-none focus:border-blue-500">
+                </div>
+
+                <div id="prop-group-name">
+                    <label class="block font-bold text-slate-700 mb-1">Nombre técnico del campo (BD):</label>
+                    <input type="text" id="prop-name" oninput="updateSelectedProp('name', this.value)" class="w-full font-mono bg-slate-50 border border-slate-300 rounded-lg p-2 outline-none focus:border-blue-500">
+                </div>
+
+                <div id="prop-group-placeholder">
+                    <label class="block font-bold text-slate-700 mb-1">Texto de ayuda / Formato esperado:</label>
+                    <input type="text" id="prop-placeholder" oninput="updateSelectedProp('placeholder', this.value)" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 outline-none focus:border-blue-500">
+                </div>
+
+                <div id="prop-group-options" class="hidden">
+                    <label class="block font-bold text-slate-700 mb-1">Opciones / Columnas (separadas por coma):</label>
+                    <textarea id="prop-options" rows="3" oninput="updateSelectedProp('options', this.value)" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 outline-none focus:border-blue-500"></textarea>
+                </div>
+
+                <div id="prop-group-capture">
+                    <label class="block font-bold text-slate-700 mb-1">Método de Captura de Origen:</label>
+                    <select id="prop-capture" onchange="updateSelectedProp('capture', this.value)" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 outline-none focus:border-blue-500">
+                        <option value="Digitación manual en pantalla">Digitación manual en pantalla</option>
+                        <option value="Documento físico / Cédula">Documento físico / Cédula</option>
+                        <option value="Lector de Código de Barras / QR">Lector de Código de Barras / QR</option>
+                        <option value="Autogenerado por el Sistema (PK)">Autogenerado por el Sistema (PK)</option>
+                        <option value="Consulta desde Base de Datos (FK)">Consulta desde Base de Datos (FK)</option>
+                    </select>
+                </div>
+
+                <div id="prop-group-validation" class="bg-blue-50/70 border border-blue-200 p-3 rounded-xl space-y-2.5">
+                    <p class="font-bold text-blue-900">Reglas de Ingreso y Validación:</p>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" id="prop-required" onchange="updateSelectedProp('required', this.checked)">
+                        <span>Campo obligatorio (*)</span>
+                    </label>
+                    <div>
+                        <label class="block text-slate-700 mb-1">Regla de negocio / validación:</label>
+                        <input type="text" id="prop-rule" placeholder="Ej. Formato V-00000000, único, fecha futura" oninput="updateSelectedProp('rule', this.value)" class="w-full bg-white border border-slate-300 rounded-lg p-2 outline-none focus:border-blue-500">
+                    </div>
+                </div>
+
+                <div class="pt-2 flex justify-between gap-2">
+                    <button type="button" onclick="moveSelectedField(-1)" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2 rounded-lg cursor-pointer">↑ Subir</button>
+                    <button type="button" onclick="moveSelectedField(1)" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2 rounded-lg cursor-pointer">↓ Bajar</button>
+                    <button type="button" onclick="deleteSelectedField()" class="flex-1 bg-red-50 hover:bg-red-100 text-red-700 font-bold py-2 rounded-lg cursor-pointer">🗑️ Quitar</button>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- MODAL PARA VER Y COPIAR EL CÓDIGO HTML GENERADO -->
+    <div id="modal-html" class="no-print hidden fixed inset-0 bg-slate-950/70 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+                <h3 class="text-base font-bold text-slate-900">Código HTML del Formulario Generado</h3>
+                <button type="button" onclick="document.getElementById('modal-html').classList.add('hidden')" class="text-slate-500 hover:text-slate-900 font-bold cursor-pointer">✕</button>
+            </div>
+            <p class="text-xs text-slate-600">Este es el código limpio resultante del prototipo diseñado visualmente:</p>
+            <textarea id="generated-html-code" rows="12" readonly class="w-full font-mono text-xs bg-slate-950 text-emerald-400 p-4 rounded-xl outline-none"></textarea>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="copyGeneratedHtml()" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">
+                    📋 Copiar Código HTML
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let fields = [];
+        let selectedFieldId = null;
+        let currentMode = "edit";
+
+        function createId() {
+            return "fld_" + Math.random().toString(36).substring(2, 8);
+        }
+
+        function addFieldBlock(type) {
+            const defaults = {
+                text: { label: "Nombre Completo", name: "nombre_completo", placeholder: "Ej. María Pérez", capture: "Documento físico / Cédula", required: true, rule: "Solo letras, mínimo 3 caracteres" },
+                number: { label: "Cédula / Código", name: "codigo_registro", placeholder: "Ej. 28456123", capture: "Documento físico / Cédula", required: true, rule: "Numérico, valor único en el sistema" },
+                email: { label: "Correo Electrónico", name: "correo_electronico", placeholder: "usuario@dominio.com", capture: "Digitación manual en pantalla", required: true, rule: "Formato de correo válido (@)" },
+                date: { label: "Fecha y Hora de Atención", name: "fecha_hora", placeholder: "", capture: "Digitación manual en pantalla", required: true, rule: "Fecha igual o posterior a hoy" },
+                select: { label: "Categoría / Especialidad", name: "categoria", placeholder: "", options: "Opción 1, Opción 2, Opción 3", capture: "Consulta desde Base de Datos (FK)", required: true, rule: "Debe existir en catálogo activo" },
+                radio: { label: "Turno Preferido", name: "turno", placeholder: "", options: "Mañana, Tarde", capture: "Digitación manual en pantalla", required: true, rule: "Selección única obligatoria" },
+                checkbox: { label: "Requisitos Verificados", name: "requisitos", placeholder: "", options: "Documento vigente, Planilla firmada", capture: "Documento físico / Cédula", required: false, rule: "Verificación visual del operador" },
+                textarea: { label: "Observaciones / Diagnóstico", name: "observaciones", placeholder: "Escriba detalles adicionales...", capture: "Digitación manual en pantalla", required: false, rule: "Máximo 300 caracteres" },
+                section: { label: "Sección: Datos Principales", name: "seccion", placeholder: "Subtítulo o instrucción breve de la sección", capture: "", required: false, rule: "" },
+                output_table: { label: "Vista de Salida en Pantalla (Registros Activos)", name: "tabla_salida", placeholder: "", options: "ID, Fecha, Titular, Estado", capture: "Consulta desde Base de Datos (FK)", required: false, rule: "Solo lectura / filtrado" }
+            };
+
+            const cfg = defaults[type] || defaults.text;
+            const newField = {
+                id: createId(),
+                type,
+                label: cfg.label,
+                name: cfg.name,
+                placeholder: cfg.placeholder || "",
+                options: cfg.options || "",
+                capture: cfg.capture || "Digitación manual en pantalla",
+                required: Boolean(cfg.required),
+                rule: cfg.rule || ""
+            };
+
+            fields.push(newField);
+            selectedFieldId = newField.id;
+            renderCanvas();
+            renderInspector();
+        }
+
+        function renderCanvas() {
+            const container = document.getElementById("fields-container");
+            if (fields.length === 0) {
+                container.innerHTML = `
+                    <div class="border-2 border-dashed border-slate-300 rounded-2xl p-10 text-center text-slate-400 text-xs space-y-2">
+                        <p class="text-2xl">🧱</p>
+                        <p class="font-bold text-slate-600">Tu lienzo está vacío</p>
+                        <p>Usa los botones del panel izquierdo o carga una plantilla de ejemplo para empezar a construir el formulario.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = "";
+            fields.forEach((f) => {
+                const isSelected = currentMode === "edit" && f.id === selectedFieldId;
+                const wrapper = document.createElement("div");
+                wrapper.className = `rounded-xl p-3.5 transition relative ${
+                    currentMode === "edit"
+                        ? (isSelected ? "bg-blue-50/70 border-2 border-blue-600 shadow-sm cursor-pointer" : "bg-slate-50/70 border border-slate-200 hover:border-blue-400 cursor-pointer")
+                        : "bg-white border border-transparent p-1"
+                }`;
+
+                if (currentMode === "edit") {
+                    wrapper.onclick = (e) => {
+                        e.stopPropagation();
+                        selectedFieldId = f.id;
+                        renderCanvas();
+                        renderInspector();
+                    };
+                }
+
+                const reqMark = f.required ? `<span class="text-red-600 font-bold ml-1">*</span>` : "";
+                const editBadge = currentMode === "edit"
+                    ? `<div class="flex justify-between items-center text-[10px] text-slate-400 mb-1.5 font-mono">
+                           <span>${f.name} • Captura: ${f.capture}</span>
+                           ${f.rule ? `<span class="text-blue-700 bg-blue-100 px-1.5 py-0.5 rounded">Validación: ${f.rule}</span>` : ""}
+                       </div>`
+                    : "";
+
+                let controlHtml = "";
+                const opts = f.options.split(",").map(o => o.trim()).filter(Boolean);
+
+                if (f.type === "section") {
+                    controlHtml = `
+                        <div class="border-b-2 border-blue-800 pb-1">
+                            <h3 class="text-sm font-extrabold text-blue-900">${f.label}</h3>
+                            ${f.placeholder ? `<p class="text-xs text-slate-500">${f.placeholder}</p>` : ""}
+                        </div>
+                    `;
+                } else if (f.type === "output_table") {
+                    const cols = opts.length ? opts : ["ID", "Descripción", "Estado"];
+                    controlHtml = `
+                        <label class="block text-xs font-bold text-emerald-900 mb-2">📊 ${f.label}</label>
+                        <div class="overflow-x-auto border border-slate-200 rounded-lg">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-800 text-white">
+                                    <tr>${cols.map(c => `<th class="px-3 py-2">${c}</th>`).join("")}</tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200 bg-white">
+                                    <tr>${cols.map((_, idx) => `<td class="px-3 py-2 text-slate-500">${idx === cols.length - 1 ? '<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-semibold">Activo</span>' : 'Dato ejemplo 01'}</td>`).join("")}</tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                } else if (f.type === "select") {
+                    controlHtml = `
+                        <label class="block text-xs font-bold text-slate-700 mb-1">${f.label}${reqMark}</label>
+                        <select name="${f.name}" ${f.required ? "required" : ""} class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
+                            <option value="">-- Seleccione --</option>
+                            ${opts.map(o => `<option value="${o}">${o}</option>`).join("")}
+                        </select>
+                    `;
+                } else if (f.type === "radio") {
+                    controlHtml = `
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">${f.label}${reqMark}</label>
+                        <div class="flex flex-wrap gap-4">
+                            ${opts.map(o => `
+                                <label class="flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
+                                    <input type="radio" name="${f.name}" value="${o}" ${f.required ? "required" : ""}>
+                                    <span>${o}</span>
+                                </label>
+                            `).join("")}
+                        </div>
+                    `;
+                } else if (f.type === "checkbox") {
+                    controlHtml = `
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">${f.label}${reqMark}</label>
+                        <div class="flex flex-wrap gap-4">
+                            ${opts.map(o => `
+                                <label class="flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
+                                    <input type="checkbox" name="${f.name}" value="${o}">
+                                    <span>${o}</span>
+                                </label>
+                            `).join("")}
+                        </div>
+                    `;
+                } else if (f.type === "textarea") {
+                    controlHtml = `
+                        <label class="block text-xs font-bold text-slate-700 mb-1">${f.label}${reqMark}</label>
+                        <textarea name="${f.name}" rows="3" placeholder="${f.placeholder}" ${f.required ? "required" : ""} class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+                    `;
+                } else {
+                    const inputType = f.type === "date" ? "datetime-local" : f.type;
+                    controlHtml = `
+                        <label class="block text-xs font-bold text-slate-700 mb-1">${f.label}${reqMark}</label>
+                        <input type="${inputType}" name="${f.name}" placeholder="${f.placeholder}" ${f.required ? "required" : ""} class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
+                    `;
+                }
+
+                wrapper.innerHTML = editBadge + controlHtml;
+                container.appendChild(wrapper);
+            });
+        }
+
+        function renderInspector() {
+            const empty = document.getElementById("inspector-empty");
+            const form = document.getElementById("inspector-form");
+            const field = fields.find(f => f.id === selectedFieldId);
+
+            if (!field) {
+                empty.classList.remove("hidden");
+                form.classList.add("hidden");
+                return;
+            }
+
+            empty.classList.add("hidden");
+            form.classList.remove("hidden");
+
+            document.getElementById("prop-label").value = field.label;
+            document.getElementById("prop-name").value = field.name;
+            document.getElementById("prop-placeholder").value = field.placeholder;
+            document.getElementById("prop-options").value = field.options;
+            document.getElementById("prop-capture").value = field.capture;
+            document.getElementById("prop-required").checked = field.required;
+            document.getElementById("prop-rule").value = field.rule;
+
+            const hasOptions = ["select", "radio", "checkbox", "output_table"].includes(field.type);
+            document.getElementById("prop-group-options").classList.toggle("hidden", !hasOptions);
+            document.getElementById("prop-group-placeholder").classList.toggle("hidden", hasOptions || field.type === "date");
+            document.getElementById("prop-group-validation").classList.toggle("hidden", field.type === "section" || field.type === "output_table");
+            document.getElementById("prop-group-capture").classList.toggle("hidden", field.type === "section");
+        }
+
+        function updateSelectedProp(prop, val) {
+            const field = fields.find(f => f.id === selectedFieldId);
+            if (!field) return;
+            field[prop] = val;
+            renderCanvas();
+        }
+
+        function moveSelectedField(dir) {
+            const idx = fields.findIndex(f => f.id === selectedFieldId);
+            if (idx < 0) return;
+            const target = idx + dir;
+            if (target < 0 || target >= fields.length) return;
+            const temp = fields[idx];
+            fields[idx] = fields[target];
+            fields[target] = temp;
+            renderCanvas();
+        }
+
+        function deleteSelectedField() {
+            fields = fields.filter(f => f.id !== selectedFieldId);
+            selectedFieldId = fields[0]?.id || null;
+            renderCanvas();
+            renderInspector();
+        }
+
+        function setBuilderMode(mode) {
+            currentMode = mode;
+            const btnEdit = document.getElementById("btn-mode-edit");
+            const btnPrev = document.getElementById("btn-mode-preview");
+            const panelBlocks = document.getElementById("panel-blocks");
+            const panelInsp = document.getElementById("panel-inspector");
+
+            if (mode === "edit") {
+                btnEdit.className = "px-3 py-1.5 rounded-lg bg-blue-600 text-white shadow transition cursor-pointer";
+                btnPrev.className = "px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition cursor-pointer";
+                panelBlocks.classList.remove("hidden");
+                panelInsp.classList.remove("hidden");
+            } else {
+                btnPrev.className = "px-3 py-1.5 rounded-lg bg-emerald-600 text-white shadow transition cursor-pointer";
+                btnEdit.className = "px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition cursor-pointer";
+                panelBlocks.classList.add("hidden");
+                panelInsp.classList.add("hidden");
+            }
+            renderCanvas();
+        }
+
+        function updateFormHeader() {
+            const ctx = document.getElementById("site-context").value;
+            document.getElementById("badge-context").textContent = ctx;
+        }
+
+        function simulateFormSubmit(e) {
+            e.preventDefault();
+            const formEl = document.getElementById("live-form-canvas");
+            const receipt = document.getElementById("live-output-receipt");
+            const content = document.getElementById("receipt-content");
+            const data = new FormData(formEl);
+
+            let html = `<p class="text-[11px] text-slate-500">Fecha de registro: <strong>${new Date().toLocaleString()}</strong></p>`;
+            fields.forEach(f => {
+                if (f.type === "section" || f.type === "output_table") return;
+                const vals = data.getAll(f.name);
+                html += `<p><strong>${f.label}:</strong> ${vals.length ? vals.join(", ") : "<em>Sin dato</em>"}</p>`;
+            });
+
+            content.innerHTML = html;
+            receipt.classList.remove("hidden");
+        }
+
+        function clearFormValues() {
+            document.getElementById("live-form-canvas").reset();
+            document.getElementById("live-output-receipt").classList.add("hidden");
+        }
+
+        function loadTemplate(tpl) {
+            if (tpl === "citas") {
+                document.getElementById("form-title-input").value = "Registro y Control de Citas Médicas";
+                document.getElementById("form-desc-input").value = "Módulo de recepción clínica. Verifique disponibilidad antes de confirmar.";
+                fields = [
+                    { id: createId(), type: "section", label: "1. Identificación de la Cita y Paciente", name: "sec_1", placeholder: "Datos básicos del paciente", options: "", capture: "", required: false, rule: "" },
+                    { id: createId(), type: "text", label: "Código de Cita (ID_Cita)", name: "id_cita", placeholder: "CITA-2026-001", options: "", capture: "Autogenerado por el Sistema (PK)", required: true, rule: "Clave primaria única" },
+                    { id: createId(), type: "text", label: "Cédula y Nombre del Paciente", name: "paciente", placeholder: "V-12345678 - Ana Gómez", options: "", capture: "Documento físico / Cédula", required: true, rule: "Formato V/E + dígitos" },
+                    { id: createId(), type: "section", label: "2. Asignación Médica", name: "sec_2", placeholder: "Selección de especialista y horario", options: "", capture: "", required: false, rule: "" },
+                    { id: createId(), type: "select", label: "Especialidad Médica", name: "especialidad", placeholder: "", options: "Medicina General, Cardiología, Pediatría, Odontología", capture: "Consulta desde Base de Datos (FK)", required: true, rule: "Catálogo activo" },
+                    { id: createId(), type: "date", label: "Fecha y Hora de Consulta", name: "fecha_hora", placeholder: "", options: "", capture: "Digitación manual en pantalla", required: true, rule: "Sin choque de horario del médico" },
+                    { id: createId(), type: "output_table", label: "Salida en Pantalla: Agenda del Día", name: "agenda_salida", placeholder: "", options: "Hora, Paciente, Especialidad, Consultorio, Estado", capture: "Consulta desde Base de Datos (FK)", required: false, rule: "" }
+                ];
+            } else {
+                document.getElementById("form-title-input").value = "Sistema de Préstamos Bibliotecarios";
+                document.getElementById("form-desc-input").value = "Captura mediante carnet estudiantil y código de ejemplar.";
+                fields = [
+                    { id: createId(), type: "text", label: "ID del Estudiante", name: "id_estudiante", placeholder: "V-29876543", options: "", capture: "Lector de Código de Barras / QR", required: true, rule: "Estudiante activo sin mora" },
+                    { id: createId(), type: "text", label: "Código del Libro", name: "codigo_libro", placeholder: "LIB-0452", options: "", capture: "Lector de Código de Barras / QR", required: true, rule: "Ejemplar disponible en sala" },
+                    { id: createId(), type: "radio", label: "Modalidad de Préstamo", name: "modalidad", placeholder: "", options: "En Sala (Hoy), Circulante (3 días)", capture: "Digitación manual en pantalla", required: true, rule: "Selección obligatoria" },
+                    { id: createId(), type: "output_table", label: "Salida en Pantalla: Préstamos Vigentes", name: "prestamos_salida", placeholder: "", options: "ID_Prestamo, Estudiante, Libro, Devolución, Estado", capture: "Consulta desde Base de Datos (FK)", required: false, rule: "" }
+                ];
+            }
+            selectedFieldId = fields[0]?.id || null;
+            renderCanvas();
+            renderInspector();
+        }
+
+        function exportHtmlModal() {
+            const title = document.getElementById("form-title-input").value;
+            const desc = document.getElementById("form-desc-input").value;
+            let code = `<form class="formulario-web">
+  <h2>${title}</h2>
+  <p>${desc}</p>
+`;
+            fields.forEach(f => {
+                if (f.type === "section") {
+                    code += `  <h3>${f.label}</h3>
+`;
+                } else if (f.type === "output_table") {
+                    code += `  <!-- Tabla de salida: ${f.label} (${f.options}) -->
+`;
+                } else {
+                    code += `  <label for="${f.name}">${f.label}${f.required ? " *" : ""}</label>
+`;
+                    code += `  <input id="${f.name}" name="${f.name}" type="${f.type}" ${f.required ? "required" : ""} />
+`;
+                }
+            });
+            code += `  <button type="submit">Enviar</button>
+</form>`;
+            document.getElementById("generated-html-code").value = code;
+            document.getElementById("modal-html").classList.remove("hidden");
+        }
+
+        function copyGeneratedHtml() {
+            const ta = document.getElementById("generated-html-code");
+            ta.select();
+            navigator.clipboard.writeText(ta.value);
+            alert("Código HTML copiado al portapapeles.");
+        }
+
+        function exportPdfEntrega() {
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF();
+            let y = 16;
+
+            const group = document.getElementById("student-group").value || "Sin especificar";
+            const names = document.getElementById("student-names").value || "Sin especificar";
+            const ctx = document.getElementById("site-context").value;
+            const title = document.getElementById("form-title-input").value;
+
+            pdf.setFontSize(14);
+            pdf.text("UNEFA - Unidad 4: Prototipo de Entradas y Salidas", 14, y);
+            y += 8;
+            pdf.setFontSize(10);
+            pdf.text(`Grupo: ${group}`, 14, y); y += 6;
+            pdf.text(`Integrantes: ${names}`, 14, y); y += 6;
+            pdf.text(`Entorno Web: ${ctx}`, 14, y); y += 6;
+            pdf.text(`Título del Formulario: ${title}`, 14, y); y += 10;
+
+            pdf.setFontSize(11);
+            pdf.text("Estructura de Campos, Captura y Validaciones:", 14, y);
+            y += 7;
+            pdf.setFontSize(9);
+
+            fields.forEach((f, idx) => {
+                if (y > 270) { pdf.addPage(); y = 16; }
+                const line = `${idx + 1}. [${f.type.toUpperCase()}] ${f.label} (${f.name}) | Captura: ${f.capture || "N/A"} | Validación: ${f.rule || "Ninguna"}`;
+                const wrapped = pdf.splitTextToSize(line, 180);
+                pdf.text(wrapped, 14, y);
+                y += wrapped.length * 5 + 2;
+            });
+
+            pdf.save(`Prototipo_Unidad4_${group.replace(/\s+/g, "_")}.pdf`);
+        }
+
+        // Cargar plantilla inicial para que el estudiante vea cómo funciona al abrir
+        loadTemplate("citas");
+    </script>
+</body>
+</html>
