@@ -8,7 +8,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, collection, addDoc, getDocs, doc, getDoc, updateDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getFirestore, collection, addDoc, getDocs, doc, getDoc, updateDoc, deleteDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyCQzRYL2PhgAFtcZlgsX69ooVmcuP-7bqM",
@@ -51,6 +51,7 @@
                     <div class="text-left hidden sm:block">
                         <p class="text-[11px] text-blue-300 font-semibold" id="header-group-label"></p>
                         <p class="text-[11px] text-slate-300" id="header-members-label"></p>
+                        <p class="text-[10px] text-amber-300 font-semibold" id="header-exits-label">Salidas del grupo: 0 / 2</p>
                     </div>
                     <div class="text-right">
                         <p class="text-[10px] text-blue-300 uppercase tracking-wider font-semibold">Tiempo Restante</p>
@@ -68,7 +69,7 @@
             <div class="text-center space-y-1">
                 <span class="bg-blue-100 text-blue-800 border border-blue-300 text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-widest">Evaluación Grupal en Tiempo Real</span>
                 <h2 class="text-2xl font-bold pt-2 text-slate-900">Acceso al Taller N° 2</h2>
-                <p class="text-xs text-slate-600">Tiempo: 90 minutos · Valor: 15 puntos (10%)</p>
+                <p class="text-xs text-slate-600">Tiempo: 90 minutos · Valor: 15 puntos (10%) · Máx. 2 salidas de pantalla por grupo</p>
             </div>
 
             <div class="flex rounded-xl bg-slate-100 p-1 border border-slate-200">
@@ -143,7 +144,7 @@
             <div class="text-center space-y-1">
                 <span class="bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold px-3 py-1 rounded-full uppercase">Acceso Docente</span>
                 <h2 class="text-xl font-bold pt-2 text-slate-900">Módulo del Profesor</h2>
-                <p class="text-xs text-slate-600">Ingrese la clave para ver en tiempo real, descargar PDFs de entrega y calificar.</p>
+                <p class="text-xs text-slate-600">Ingrese la clave para ver en tiempo real, descargar PDFs, calificar práctica y administrar datos.</p>
             </div>
 
             <div class="space-y-2">
@@ -166,15 +167,18 @@
         <section id="view-teacher-dashboard" class="hidden space-y-6">
             <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                 <div>
-                    <span class="bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase">👁️ Tiempo Real · PDFs y Calificación</span>
+                    <span class="bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase">👁️ Tiempo Real · PDFs y Calificación Práctica</span>
                     <h2 class="text-xl font-bold text-slate-900 mt-1.5">Supervisión y Corrección — Taller N° 2</h2>
-                    <p class="text-xs text-slate-600">Consulta el progreso en vivo, accede al PDF generado al finalizar y asigna la calificación final.</p>
+                    <p class="text-xs text-slate-600">La teoría se corrige automáticamente (10 pts); aquí evalúas la parte práctica (5 pts), descargas el PDF con corrección o eliminas datos de prueba.</p>
                 </div>
-                <div class="flex gap-2">
-                    <button type="button" onclick="loadTeacherGroupsList()" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-4 py-2 rounded-xl transition">
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="loadTeacherGroupsList()" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">
                         🔄 Actualizar
                     </button>
-                    <button type="button" onclick="location.reload()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold px-4 py-2 rounded-xl transition">
+                    <button type="button" onclick="deleteAllGroupsData()" class="bg-red-700 hover:bg-red-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">
+                        🗑️ Eliminar Todo
+                    </button>
+                    <button type="button" onclick="location.reload()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold px-3.5 py-2 rounded-xl transition">
                         Salir
                     </button>
                 </div>
@@ -184,7 +188,7 @@
                 <p class="text-slate-400 italic">Cargando grupos...</p>
             </div>
 
-            <!-- Detalle en vivo + Descarga de PDF + Asignación de Calificación -->
+            <!-- Detalle en vivo + Descarga de PDF + Calificación de Parte Práctica -->
             <div id="teacher-live-detail" class="hidden bg-white border border-slate-200 rounded-2xl p-6 shadow-xl space-y-6">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-slate-200 pb-4">
                     <div>
@@ -192,36 +196,41 @@
                         <p id="t-live-group-meta" class="text-xs text-slate-600"></p>
                         <p id="t-live-pdf-status" class="text-[11px] font-semibold mt-1"></p>
                     </div>
-                    <button type="button" onclick="downloadSelectedTeacherPDF()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition shadow">
-                        📥 Descargar PDF del Grupo
-                    </button>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="deleteSingleGroupData()" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition shadow">
+                            🗑️ Eliminar Grupo
+                        </button>
+                        <button type="button" onclick="downloadSelectedTeacherPDF()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition shadow">
+                            📥 Descargar PDF (Con Corrección)
+                        </button>
+                    </div>
                 </div>
 
-                <!-- Panel de Corrección y Asignación de Calificación -->
+                <!-- Calificación Manual Solo de la Parte Práctica (Máx 5 pts) -->
                 <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-4 space-y-3 text-xs">
-                    <h4 class="font-bold text-amber-950">Corrección y Calificación Final (Máx. 15.00 pts)</h4>
+                    <h4 class="font-bold text-amber-950">Corrección de la Parte Práctica (0.00 - 5.00 pts) · Teoría Automática (Máx. 10.00 pts)</h4>
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
                         <div class="sm:col-span-3">
-                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Calificación (0 - 15):</label>
-                            <input type="number" id="teacher-grade-input" min="0" max="15" step="0.25" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold text-slate-900">
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Nota Práctica (0 - 5):</label>
+                            <input type="number" id="teacher-practical-grade-input" min="0" max="5" step="0.25" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold text-slate-900">
                         </div>
                         <div class="sm:col-span-6">
-                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Observación de corrección:</label>
-                            <input type="text" id="teacher-feedback-input" placeholder="Observaciones del docente..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900">
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Observación de corrección práctica:</label>
+                            <input type="text" id="teacher-feedback-input" placeholder="Observaciones del ejercicio práctico..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900">
                         </div>
                         <div class="sm:col-span-3">
-                            <button type="button" onclick="saveTeacherGrade()" class="w-full bg-blue-800 hover:bg-blue-900 text-white font-bold py-2 px-4 rounded-lg transition shadow">
-                                💾 Guardar Nota
+                            <button type="button" onclick="saveTeacherPracticalGrade()" class="w-full bg-blue-800 hover:bg-blue-900 text-white font-bold py-2 px-4 rounded-lg transition shadow">
+                                💾 Guardar Práctica
                             </button>
                         </div>
                     </div>
-                    <p id="teacher-grade-saved-msg" class="text-emerald-700 font-semibold hidden">Calificación guardada correctamente.</p>
+                    <p id="teacher-grade-saved-msg" class="text-emerald-700 font-semibold hidden">Calificación práctica guardada y total actualizado.</p>
                 </div>
 
                 <!-- Respuestas en tiempo real (Solo Lectura) -->
                 <fieldset disabled class="space-y-5 opacity-95 text-xs">
                     <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
-                        <h4 class="font-bold text-slate-900">Parte Teórica (Completación, Selección Simple y Desarrollo)</h4>
+                        <h4 class="font-bold text-slate-900">Parte Teórica (Corregida Automáticamente)</h4>
                         <div id="t-live-theory" class="space-y-2"></div>
                     </div>
 
@@ -235,6 +244,10 @@
 
         <!-- VISTA 2: EVALUACIÓN CON DOS PESTAÑAS -->
         <section id="view-exam" class="hidden space-y-6">
+            <div class="bg-amber-50 border border-amber-300 rounded-xl px-4 py-2.5 text-xs text-amber-950 flex justify-between items-center">
+                <span><strong>Aviso de control:</strong> No salga de la pantalla de evaluación. Si el grupo supera <strong>2 salidas</strong>, la prueba se cerrará automáticamente.</span>
+            </div>
+
             <div class="bg-white border border-slate-200 rounded-2xl p-3 shadow flex flex-col sm:flex-row gap-2">
                 <button type="button" id="eval-tab-theory" onclick="switchExamTab('theory')" class="flex-1 py-3 px-4 rounded-xl text-xs md:text-sm font-bold transition bg-blue-700 text-white shadow">
                     📘 Pestaña 1: Parte Teórica (10 Pts)
@@ -317,34 +330,34 @@
                     </div>
                 </div>
 
-                <!-- III PARTE: DESARROLLO (6 PTS) -->
+                <!-- III PARTE: DESARROLLO (1 PT POR PREGUNTA / CORREGIDA AUTOMÁTICAMENTE) -->
                 <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xl space-y-4">
                     <div class="border-b border-slate-200 pb-2">
-                        <h3 class="text-base font-bold text-slate-900">III PARTE: DESARROLLO (Valor: 6 Puntos)</h3>
+                        <h3 class="text-base font-bold text-slate-900">III PARTE: DESARROLLO (Corrección Automática)</h3>
                         <p class="text-xs text-slate-600 mt-1">Explique de forma concisa y fundamentada los siguientes aspectos teóricos.</p>
                     </div>
                     <div class="space-y-4 text-sm">
                         <div>
-                            <label class="block text-slate-700 mb-1.5 font-medium">1. Explique dos (2) diferencias clave entre el diseño de una página de Intranet y un sitio web público de Internet (considerando audiencia, objetivos y seguridad). (2 pts)</label>
+                            <label class="block text-slate-700 mb-1.5 font-medium">1. Explique dos (2) diferencias clave entre el diseño de una página de Intranet y un sitio web público de Internet (considerando audiencia, objetivos y seguridad).</label>
                             <textarea data-t="p3_1" rows="3" class="theory-sync w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" placeholder="Redacte su respuesta..."></textarea>
                         </div>
                         <div>
-                            <label class="block text-slate-700 mb-1.5 font-medium">2. Nombre al menos 3 prototipos de baja fidelidad y 3 de alta fidelidad. (2 pts)</label>
+                            <label class="block text-slate-700 mb-1.5 font-medium">2. Nombre al menos 3 prototipos de baja fidelidad y 3 de alta fidelidad.</label>
                             <textarea data-t="p3_2" rows="3" class="theory-sync w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" placeholder="Redacte su respuesta..."></textarea>
                         </div>
                         <div>
-                            <label class="block text-slate-700 mb-1.5 font-medium">3. Nombre al menos 4 tipos de campos que se emplean en el desarrollo de formularios HTML y explique en qué momento y para qué se utiliza. (1 pt)</label>
+                            <label class="block text-slate-700 mb-1.5 font-medium">3. Nombre al menos 4 tipos de campos que se emplean en el desarrollo de formularios HTML y explique en qué momento y para qué se utiliza.</label>
                             <textarea data-t="p3_3" rows="3" class="theory-sync w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" placeholder="Redacte su respuesta..."></textarea>
                         </div>
                         <div>
-                            <label class="block text-slate-700 mb-1.5 font-medium">4. Nombre 5 atributos de los campos input y explique para qué sirven. (1 pt)</label>
+                            <label class="block text-slate-700 mb-1.5 font-medium">4. Nombre 5 atributos de los campos input y explique para qué sirven.</label>
                             <textarea data-t="p3_4" rows="3" class="theory-sync w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" placeholder="Redacte su respuesta..."></textarea>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- PESTAÑA 2: EJERCICIO PRÁCTICO (5 PTS) -->
+            <!-- PESTAÑA 2: EJERCICIO PRÁCTICO (5 PTS · CORREGIDO POR EL PROFESOR) -->
             <div id="tab-content-practical" class="hidden space-y-6">
                 <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xl space-y-4">
                     <div class="border-b border-slate-200 pb-3">
@@ -408,15 +421,15 @@
             </div>
         </section>
 
-        <!-- VISTA 3: RESUMEN FINAL Y PDF -->
+        <!-- VISTA 3: RESUMEN FINAL Y PDF (SIN CORRECCIÓN DEL DOCENTE) -->
         <section id="view-results" class="hidden bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-xl text-center space-y-5 max-w-2xl mx-auto">
             <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-3xl">✓</div>
             <h2 class="text-2xl font-bold text-slate-900">Evaluación Registrada</h2>
             <p class="text-sm text-slate-600">Grupo: <strong id="final-group-name"></strong> · Integrantes: <strong id="final-members-text"></strong></p>
-            <p class="text-2xl font-bold text-emerald-700 font-mono" id="final-score-text">0.00 / 15.00 pts</p>
+            <p class="text-sm text-slate-700">Parte Teórica (automática): <strong id="final-theory-score-text">0.00 / 10.00 pts</strong></p>
             <div class="flex flex-wrap justify-center gap-3 pt-2">
-                <button type="button" onclick="downloadFinalPDF()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-6 py-3 rounded-xl transition shadow text-sm">
-                    📥 Descargar PDF
+                <button type="button" onclick="downloadStudentPDF()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-6 py-3 rounded-xl transition shadow text-sm">
+                    📥 Descargar PDF del Grupo
                 </button>
                 <button type="button" onclick="location.reload()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-6 py-3 rounded-xl transition text-sm">
                     Volver al Inicio
@@ -434,6 +447,7 @@
         const COLLECTION_NAME = "evaluacion_taller2";
         const DURATION_SECONDS = 90 * 60;
         const TEACHER_ACCESS_KEY = "t2ds2026";
+        const MAX_GROUP_EXITS = 2;
         const VALID_INPUT_TYPES = ["text", "int", "date", "tel", "email", "radio"];
 
         const PRESET_GROUPS = {
@@ -446,6 +460,8 @@
         let unsubscribeDoc = null;
         let timerId = null;
         let isApplyingRemote = false;
+        let exitGuardAttached = false;
+        let lastExitTimestamp = 0;
         let dailyAppointments = [];
 
         let teacherAuthenticated = false;
@@ -459,8 +475,11 @@
             currentUser: "",
             startTime: null,
             status: "en_proceso",
+            exitCount: 0,
             theory: { p1: {}, p2: {}, p3: {} },
             formFields: [],
+            theoryScore: 0,
+            practicalScore: 0,
             score: 0,
             teacherFeedback: "",
             pdfBase64: ""
@@ -471,6 +490,50 @@
             attachTheoryListeners();
         });
 
+        // --- CONTROL DE SALIDA DE PANTALLA DEL GRUPO (MÁX. 2 SALIDAS) ---
+        function attachExitListeners() {
+            if (exitGuardAttached) return;
+            exitGuardAttached = true;
+
+            document.addEventListener("visibilitychange", () => {
+                if (document.hidden && groupDocId && sessionState.status === "en_proceso") {
+                    registerGroupExit();
+                }
+            });
+
+            window.addEventListener("blur", () => {
+                if (groupDocId && sessionState.status === "en_proceso") {
+                    registerGroupExit();
+                }
+            });
+        }
+
+        async function registerGroupExit() {
+            const now = Date.now();
+            if (now - lastExitTimestamp < 1200) return;
+            lastExitTimestamp = now;
+
+            const nextExits = (sessionState.exitCount || 0) + 1;
+            sessionState.exitCount = nextExits;
+            updateHeaderGroupInfo();
+
+            if (nextExits > MAX_GROUP_EXITS) {
+                alert(`El grupo superó el límite de ${MAX_GROUP_EXITS} salidas de la pantalla de evaluación. La prueba se cerrará automáticamente.`);
+                await finishEvaluation(true);
+                return;
+            }
+
+            alert(`Atención: Ha salido de la pantalla de evaluación. Salidas del grupo: ${nextExits} de ${MAX_GROUP_EXITS}. Si superan ${MAX_GROUP_EXITS}, la prueba se cerrará automáticamente.`);
+
+            if (window.firebaseAvailable && window.db && groupDocId) {
+                const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+                await updateDoc(doc(window.db, COLLECTION_NAME, groupDocId), {
+                    exitCount: nextExits
+                });
+            }
+        }
+
+        // --- MÓDULO PROFESOR (CLAVE: t2ds2026) ---
         window.openTeacherLoginModal = function() {
             if (teacherAuthenticated) {
                 showTeacherDashboard();
@@ -534,6 +597,10 @@
                         ? '<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold text-[11px]">Finalizado</span>'
                         : '<span class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-bold text-[11px]">En proceso</span>';
 
+                    const tPts = Number(data.theoryScore ?? calculateTheoryScoreFromData(data.theory || {})).toFixed(2);
+                    const pPts = Number(data.practicalScore ?? 0).toFixed(2);
+                    const totPts = Number(data.score ?? (parseFloat(tPts) + parseFloat(pPts))).toFixed(2);
+
                     html += `
                         <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 flex flex-col justify-between gap-3">
                             <div class="space-y-1">
@@ -542,10 +609,11 @@
                                     ${badge}
                                 </div>
                                 <p class="text-slate-600"><strong>Integrantes:</strong> ${(data.members || []).join(", ") || "Sin integrantes"}</p>
-                                <p class="text-slate-500"><strong>Calificación:</strong> ${data.score !== undefined ? `${Number(data.score).toFixed(2)} / 15.00 pts` : "Pendiente"}</p>
+                                <p class="text-slate-600"><strong>Salidas:</strong> ${data.exitCount || 0} / ${MAX_GROUP_EXITS}</p>
+                                <p class="text-slate-700 font-semibold">Teoría: ${tPts}/10 · Práctica: ${pPts}/5 · Total: ${totPts}/15</p>
                             </div>
                             <button type="button" onclick="watchTeacherGroupRealtime('${d.id}')" class="bg-blue-800 hover:bg-blue-900 text-white font-bold py-2 px-3 rounded-xl transition text-xs">
-                                👁️ Supervisar y Calificar
+                                👁️ Supervisar y Calificar Práctica
                             </button>
                         </div>
                     `;
@@ -556,6 +624,35 @@
                 console.error("Error cargando grupos para profesor:", e);
                 grid.innerHTML = '<p class="text-red-600 col-span-full">Error al cargar los grupos desde Firebase.</p>';
             }
+        };
+
+        window.deleteSingleGroupData = async function() {
+            if (!selectedTeacherGroupData || !selectedTeacherGroupData.id || !window.firebaseAvailable || !window.db) return;
+            const confirmDel = confirm(`¿Desea eliminar todos los datos del grupo "${selectedTeacherGroupData.groupName || selectedTeacherGroupData.id}"?`);
+            if (!confirmDel) return;
+
+            if (unsubscribeTeacherGroup) unsubscribeTeacherGroup();
+            const { doc, deleteDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+            await deleteDoc(doc(window.db, COLLECTION_NAME, selectedTeacherGroupData.id));
+            selectedTeacherGroupData = null;
+            document.getElementById("teacher-live-detail").classList.add("hidden");
+            loadTeacherGroupsList();
+        };
+
+        window.deleteAllGroupsData = async function() {
+            if (!window.firebaseAvailable || !window.db) return;
+            const confirmAll = confirm("¿Desea eliminar TODOS los grupos y datos de prueba de este taller en Firebase?");
+            if (!confirmAll) return;
+
+            if (unsubscribeTeacherGroup) unsubscribeTeacherGroup();
+            const { collection, getDocs, doc, deleteDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+            const snap = await getDocs(collection(window.db, COLLECTION_NAME));
+            for (const d of snap.docs) {
+                await deleteDoc(doc(window.db, COLLECTION_NAME, d.id));
+            }
+            selectedTeacherGroupData = null;
+            document.getElementById("teacher-live-detail").classList.add("hidden");
+            loadTeacherGroupsList();
         };
 
         window.watchTeacherGroupRealtime = async function(docId) {
@@ -573,22 +670,26 @@
         };
 
         function renderTeacherLiveDetail(data) {
+            const tPts = Number(data.theoryScore ?? calculateTheoryScoreFromData(data.theory || {}));
+            const pPts = Number(data.practicalScore ?? 0);
+            const totPts = tPts + pPts;
+
             document.getElementById("t-live-group-title").textContent = `${data.groupName || data.id} · ${data.status === "finalizado" ? "Finalizado" : "En proceso"}`;
-            document.getElementById("t-live-group-meta").textContent = `Integrantes: ${(data.members || []).join(", ") || "N/A"} | Calificación actual: ${data.score !== undefined ? `${Number(data.score).toFixed(2)} / 15.00 pts` : "0.00 / 15.00 pts"}`;
+            document.getElementById("t-live-group-meta").textContent = `Integrantes: ${(data.members || []).join(", ") || "N/A"} | Salidas: ${data.exitCount || 0}/${MAX_GROUP_EXITS} | Teoría: ${tPts.toFixed(2)}/10 + Práctica: ${pPts.toFixed(2)}/5 = Total: ${totPts.toFixed(2)}/15.00 pts`;
 
             const hasSavedPdf = Boolean(data.pdfBase64 && typeof data.pdfBase64 === "string" && data.pdfBase64.startsWith("data:application/pdf"));
             const pdfStatusEl = document.getElementById("t-live-pdf-status");
             pdfStatusEl.textContent = hasSavedPdf
-                ? "📄 PDF generado al finalizar disponible para descargar."
-                : "📄 Grupo en proceso: se generará un PDF con el avance actual al descargar (o su PDF final al terminar).";
+                ? "📄 PDF generado al finalizar disponible (se descarga con la corrección del docente)."
+                : "📄 Grupo en proceso: se generará un PDF con el avance y la corrección actual al descargar.";
             pdfStatusEl.className = hasSavedPdf
                 ? "text-[11px] font-semibold mt-1 text-emerald-700"
                 : "text-[11px] font-semibold mt-1 text-blue-700";
 
-            const gradeInput = document.getElementById("teacher-grade-input");
+            const pGradeInput = document.getElementById("teacher-practical-grade-input");
             const feedbackInput = document.getElementById("teacher-feedback-input");
-            if (document.activeElement !== gradeInput) {
-                gradeInput.value = data.score !== undefined ? Number(data.score) : 0;
+            if (document.activeElement !== pGradeInput) {
+                pGradeInput.value = pPts;
             }
             if (document.activeElement !== feedbackInput) {
                 feedbackInput.value = data.teacherFeedback || "";
@@ -614,15 +715,19 @@
                 : '<p class="text-slate-400 italic">Sin campos agregados en el formulario aún.</p>';
         }
 
-        window.saveTeacherGrade = async function() {
+        window.saveTeacherPracticalGrade = async function() {
             if (!selectedTeacherGroupData || !selectedTeacherGroupData.id || !window.firebaseAvailable || !window.db) return;
-            const rawGrade = parseFloat(document.getElementById("teacher-grade-input").value);
-            const clampedGrade = Math.max(0, Math.min(15, Number.isNaN(rawGrade) ? 0 : rawGrade));
+            const rawP = parseFloat(document.getElementById("teacher-practical-grade-input").value);
+            const practicalPts = Math.max(0, Math.min(5, Number.isNaN(rawP) ? 0 : rawP));
+            const theoryPts = Number(selectedTeacherGroupData.theoryScore ?? calculateTheoryScoreFromData(selectedTeacherGroupData.theory || {}));
+            const totalPts = Math.min(15, theoryPts + practicalPts);
             const feedback = document.getElementById("teacher-feedback-input").value.trim();
 
             const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
             await updateDoc(doc(window.db, COLLECTION_NAME, selectedTeacherGroupData.id), {
-                score: clampedGrade,
+                theoryScore: theoryPts,
+                practicalScore: practicalPts,
+                score: totalPts,
                 teacherFeedback: feedback
             });
 
@@ -635,21 +740,11 @@
         window.downloadSelectedTeacherPDF = function() {
             if (!selectedTeacherGroupData) return;
             const safeName = (selectedTeacherGroupData.groupName || selectedTeacherGroupData.id || "Grupo").replace(/\s+/g, "_");
-            const fileName = `Taller2_${safeName}.pdf`;
-
-            if (selectedTeacherGroupData.pdfBase64 && typeof selectedTeacherGroupData.pdfBase64 === "string" && selectedTeacherGroupData.pdfBase64.startsWith("data:application/pdf")) {
-                const link = document.createElement("a");
-                link.href = selectedTeacherGroupData.pdfBase64;
-                link.download = fileName;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                return;
-            }
-
-            buildPDFDocument(selectedTeacherGroupData).save(fileName);
+            // El PDF del profesor SIEMPRE incluye la corrección y calificación
+            buildPDFDocument(selectedTeacherGroupData, true).save(`Taller2_Correccion_${safeName}.pdf`);
         };
 
+        // --- ACCESO Y LÓGICA DEL ESTUDIANTE ---
         window.switchEntryMode = function(mode) {
             const tabStart = document.getElementById("tab-start-group");
             const tabJoin = document.getElementById("tab-join-group");
@@ -772,8 +867,11 @@
                     currentUser: member,
                     startTime: Date.now(),
                     status: "en_proceso",
+                    exitCount: 0,
                     theory: { p1: {}, p2: {}, p3: {} },
                     formFields: [],
+                    theoryScore: 0,
+                    practicalScore: 0,
                     score: 0,
                     teacherFeedback: "",
                     pdfBase64: ""
@@ -828,12 +926,14 @@
 
             updateHeaderGroupInfo();
             startTimer();
+            attachExitListeners();
             subscribeToGroupRealtime();
         }
 
         function updateHeaderGroupInfo() {
             document.getElementById("header-group-label").textContent = `Grupo: ${sessionState.groupName} (${sessionState.currentUser})`;
             document.getElementById("header-members-label").textContent = `Integrantes: ${(sessionState.members || []).join(", ")}`;
+            document.getElementById("header-exits-label").textContent = `Salidas del grupo: ${sessionState.exitCount || 0} / ${MAX_GROUP_EXITS}`;
         }
 
         function startTimer() {
@@ -1046,7 +1146,6 @@
                 return;
             }
 
-            // Agrupa en filas: si un campo pide "next_line" (o es el primero), inicia una nueva fila
             const rows = [];
             sessionState.formFields.forEach((f, idx) => {
                 const startNewRow = idx === 0 || f.placement === "next_line" || rows.length === 0;
@@ -1175,12 +1274,16 @@
         async function syncChangesToFirebase() {
             if (isApplyingRemote || !window.firebaseAvailable || !window.db || !groupDocId) return;
             sessionState.theory = collectTheoryData();
+            sessionState.theoryScore = calculateTheoryScoreFromData(sessionState.theory);
+            sessionState.score = Number(sessionState.theoryScore) + Number(sessionState.practicalScore || 0);
 
             try {
                 const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
                 await updateDoc(doc(window.db, COLLECTION_NAME, groupDocId), {
                     theory: sessionState.theory,
-                    formFields: sessionState.formFields
+                    formFields: sessionState.formFields,
+                    theoryScore: sessionState.theoryScore,
+                    score: sessionState.score
                 });
             } catch (e) {
                 console.error("Error sincronizando:", e);
@@ -1199,7 +1302,7 @@
                     updateHeaderGroupInfo();
 
                     if (data.status === "finalizado") {
-                        showFinalResults(data.score || 0);
+                        showFinalResults(data);
                         return;
                     }
 
@@ -1239,54 +1342,49 @@
             });
         }
 
-        function calculateScore() {
-            const t = collectTheoryData();
+        // Corrección automática de la Parte Teórica (Máx. 10 puntos)
+        function calculateTheoryScoreFromData(t) {
+            const p1 = t.p1 || {};
+            const p2 = t.p2 || {};
+            const p3 = t.p3 || {};
             let pts = 0;
 
+            // I Parte: Completación (5 pts)
             const p1Checks = [
-                (t.p1.p1_1 || "").toLowerCase().includes("captura"),
-                (t.p1.p1_2 || "").toLowerCase().includes("prototipo"),
-                (t.p1.p1_3 || "").toLowerCase().includes("intranet"),
-                (t.p1.p1_4 || "").toLowerCase().includes("formulario") || (t.p1.p1_4 || "").toLowerCase().includes("interfaz"),
-                (t.p1.p1_5 || "").toLowerCase().includes("wireframe")
+                (p1.p1_1 || "").toLowerCase().includes("captura"),
+                (p1.p1_2 || "").toLowerCase().includes("prototipo"),
+                (p1.p1_3 || "").toLowerCase().includes("intranet"),
+                (p1.p1_4 || "").toLowerCase().includes("formulario") || (p1.p1_4 || "").toLowerCase().includes("interfaz"),
+                (p1.p1_5 || "").toLowerCase().includes("wireframe")
             ];
             p1Checks.forEach((ok) => { if (ok) pts += 1; });
 
-            if (t.p2.p2_1 === "b") pts += 1;
-            if (t.p2.p2_2 === "c") pts += 1;
-            if (t.p2.p2_3 === "b") pts += 1;
-            if (t.p2.p2_4 === "a") pts += 1;
+            // II Parte: Selección Simple (4 pts)
+            if (p2.p2_1 === "b") pts += 1;
+            if (p2.p2_2 === "c") pts += 1;
+            if (p2.p2_3 === "b") pts += 1;
+            if (p2.p2_4 === "a") pts += 1;
 
-            if ((t.p3.p3_1 || "").trim().length > 15) pts += 2;
-            if ((t.p3.p3_2 || "").trim().length > 15) pts += 2;
-            if ((t.p3.p3_3 || "").trim().length > 10) pts += 1;
-            if ((t.p3.p3_4 || "").trim().length > 10) pts += 1;
+            // III Parte: Desarrollo (1 pt por pregunta redactada)
+            if ((p3.p3_1 || "").trim().length > 5) pts += 1;
+            if ((p3.p3_2 || "").trim().length > 5) pts += 1;
+            if ((p3.p3_3 || "").trim().length > 5) pts += 1;
+            if ((p3.p3_4 || "").trim().length > 5) pts += 1;
 
-            const fields = sessionState.formFields || [];
-            const validTags = fields.filter((f) => ["input", "select", "textarea", "button"].includes(f.tag));
-            const validTypes = fields.filter((f) => f.tag !== "input" || VALID_INPUT_TYPES.includes(f.type));
-            const withAttrs = fields.filter((f) => (f.name || "").trim() && ((f.placeholder || "").trim() || f.tag === "select" || f.tag === "button"));
-
-            let practicalPts = 0;
-            if (fields.length > 0) {
-                practicalPts += Math.min(validTags.length / 6, 1) * 2;
-                practicalPts += Math.min(validTypes.length / fields.length, 1) * 1.5;
-                practicalPts += Math.min(withAttrs.length / fields.length, 1) * 1.5;
-            }
-            practicalPts = Math.round(practicalPts * 2) / 2;
-
-            return Math.min(15, pts + practicalPts);
+            return Math.min(10, pts);
         }
 
-        window.finishEvaluation = async function() {
+        window.finishEvaluation = async function(forcedByExit = false) {
             if (timerId) clearInterval(timerId);
             if (unsubscribeDoc) unsubscribeDoc();
 
             sessionState.theory = collectTheoryData();
-            sessionState.score = calculateScore();
+            sessionState.theoryScore = calculateTheoryScoreFromData(sessionState.theory);
+            sessionState.practicalScore = Number(sessionState.practicalScore || 0);
+            sessionState.score = Math.min(15, Number(sessionState.theoryScore) + Number(sessionState.practicalScore));
             sessionState.status = "finalizado";
 
-            const generatedPdf = buildPDFDocument(sessionState);
+            const generatedPdf = buildPDFDocument(sessionState, true);
             sessionState.pdfBase64 = generatedPdf.output("datauristring");
 
             if (window.firebaseAvailable && window.db && groupDocId) {
@@ -1294,6 +1392,10 @@
                 await updateDoc(doc(window.db, COLLECTION_NAME, groupDocId), {
                     theory: sessionState.theory,
                     formFields: sessionState.formFields,
+                    exitCount: sessionState.exitCount || 0,
+                    forcedByExit: Boolean(forcedByExit),
+                    theoryScore: sessionState.theoryScore,
+                    practicalScore: sessionState.practicalScore,
                     score: sessionState.score,
                     status: "finalizado",
                     pdfBase64: sessionState.pdfBase64,
@@ -1301,20 +1403,22 @@
                 });
             }
 
-            showFinalResults(sessionState.score);
+            showFinalResults(sessionState);
         };
 
-        function showFinalResults(score) {
+        function showFinalResults(data) {
             document.getElementById("view-exam").classList.add("hidden");
             document.getElementById("header-timer-container").classList.add("hidden");
             document.getElementById("view-results").classList.remove("hidden");
 
-            document.getElementById("final-group-name").textContent = sessionState.groupName;
-            document.getElementById("final-members-text").textContent = (sessionState.members || []).join(", ");
-            document.getElementById("final-score-text").textContent = `${Number(score).toFixed(2)} / 15.00 pts`;
+            document.getElementById("final-group-name").textContent = data.groupName || sessionState.groupName;
+            document.getElementById("final-members-text").textContent = (data.members || sessionState.members || []).join(", ");
+            const tPts = Number(data.theoryScore ?? calculateTheoryScoreFromData(data.theory || {})).toFixed(2);
+            document.getElementById("final-theory-score-text").textContent = `${tPts} / 10.00 pts`;
         }
 
-        function buildPDFDocument(data) {
+        // includeCorrection = false para el PDF del grupo; includeCorrection = true para el PDF del profesor
+        function buildPDFDocument(data, includeCorrection) {
             const { jsPDF } = window.jspdf;
             const pdf = new jsPDF();
             let y = 20;
@@ -1326,14 +1430,24 @@
 
             pdf.setFont("helvetica", "normal");
             pdf.setFontSize(10);
-            pdf.text(`Grupo: ${data.groupName} | Calificación: ${Number(data.score || 0).toFixed(2)} / 15.00 pts`, 20, y);
+            pdf.text(`Grupo: ${data.groupName}`, 20, y);
             y += 6;
             pdf.text(`Integrantes: ${(data.members || []).join(", ")}`, 20, y);
             y += 6;
-            if (data.teacherFeedback) {
-                const fbLines = pdf.splitTextToSize(`Observación docente: ${data.teacherFeedback}`, 170);
-                pdf.text(fbLines, 20, y);
-                y += fbLines.length * 5 + 3;
+
+            if (includeCorrection) {
+                const tPts = Number(data.theoryScore ?? calculateTheoryScoreFromData(data.theory || {})).toFixed(2);
+                const pPts = Number(data.practicalScore ?? 0).toFixed(2);
+                const totPts = Number(data.score ?? (parseFloat(tPts) + parseFloat(pPts))).toFixed(2);
+                pdf.setFont("helvetica", "bold");
+                pdf.text(`Corrección — Teoría: ${tPts}/10.00 pts | Práctica: ${pPts}/5.00 pts | Total: ${totPts}/15.00 pts`, 20, y);
+                y += 6;
+                pdf.setFont("helvetica", "normal");
+                if (data.teacherFeedback) {
+                    const fbLines = pdf.splitTextToSize(`Observación docente: ${data.teacherFeedback}`, 170);
+                    pdf.text(fbLines, 20, y);
+                    y += fbLines.length * 5 + 3;
+                }
             }
             y += 4;
 
@@ -1366,19 +1480,10 @@
             return pdf;
         }
 
-        window.downloadFinalPDF = function() {
+        // PDF para los chicos: SIN corrección del docente
+        window.downloadStudentPDF = function() {
             const safeName = (sessionState.groupName || "Grupo").replace(/\s+/g, "_");
-            const fileName = `Taller2_${safeName}.pdf`;
-            if (sessionState.pdfBase64 && sessionState.pdfBase64.startsWith("data:application/pdf")) {
-                const link = document.createElement("a");
-                link.href = sessionState.pdfBase64;
-                link.download = fileName;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                return;
-            }
-            buildPDFDocument(sessionState).save(fileName);
+            buildPDFDocument(sessionState, false).save(`Taller2_${safeName}.pdf`);
         };
     </script>
 </body>
