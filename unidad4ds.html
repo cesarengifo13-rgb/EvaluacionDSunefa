@@ -1,3 +1,7 @@
+¡Listo! Se integró el cálculo automático en tiempo real para que, a medida que el profesor ingrese o modifique la puntuación de cada pregunta de Teoría (0 hasta el valor de cada pregunta) y/o modifique la Nota Práctica (0 a 5 pts), se actualicen de inmediato:
+ * Subtotal Teórico (0.00 / 15.00 pts) y sincronización automática con la casilla Nota Teoría (0 - 15).
+ * Nota Práctica (0.00 / 5.00 pts).
+ * Valor Total Obtenido (Teoría + Práctica sobre 20.00 pts), visible tanto en la tarjeta resumen del Módulo del Profesor como en el encabezado de supervisión del grupo y en el PDF con corrección.
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -169,7 +173,7 @@
                 <div>
                     <span class="bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase">👁️ Tiempo Real · Corrección Completa Docente</span>
                     <h2 class="text-xl font-bold text-slate-900 mt-1.5">Supervisión y Corrección — Taller N° 2 (15%)</h2>
-                    <p class="text-xs text-slate-600">Califica manualmente tanto la parte teórica (0 - 15 pts) como la parte práctica (0 - 5 pts), descarga el PDF con corrección o elimina datos de prueba.</p>
+                    <p class="text-xs text-slate-600">Revisa cada pregunta con la respuesta del estudiante en el lugar subrayado, asigna puntuación pregunta por pregunta (teoría máx. 15 pts) y califica la práctica (0 - 5 pts).</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <button type="button" onclick="loadTeacherGroupsList()" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">
@@ -206,17 +210,24 @@
                     </div>
                 </div>
 
-                <!-- Calificación Manual de Teoría (Máx 15 pts) y Práctica (Máx 5 pts) -->
+                <!-- Calificación Manual de Teoría (Máx 15 pts) y Práctica (Máx 5 pts) + Acumulado en Vivo -->
                 <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-4 space-y-3 text-xs">
-                    <h4 class="font-bold text-amber-950">Corrección Docente — Parte Teórica (0.00 - 15.00 pts) y Parte Práctica (0.00 - 5.00 pts)</h4>
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <h4 class="font-bold text-amber-950">Corrección Docente — Parte Teórica (0.00 - 15.00 pts) y Parte Práctica (0.00 - 5.00 pts)</h4>
+                        <div id="teacher-running-totals-bar" class="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                            <span id="teacher-live-theory-total" class="bg-blue-100 text-blue-900 px-2.5 py-1 rounded-full">Teoría: 0.00 / 15.00</span>
+                            <span id="teacher-live-practical-total" class="bg-indigo-100 text-indigo-900 px-2.5 py-1 rounded-full">Práctica: 0.00 / 5.00</span>
+                            <span id="teacher-live-grand-total" class="bg-emerald-100 text-emerald-900 px-2.5 py-1 rounded-full">Total Obtenido: 0.00 / 20.00</span>
+                        </div>
+                    </div>
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
                         <div class="sm:col-span-2">
                             <label class="block text-[11px] font-bold text-slate-700 mb-1">Nota Teoría (0 - 15):</label>
-                            <input type="number" id="teacher-theory-grade-input" min="0" max="15" step="0.25" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold text-slate-900">
+                            <input type="number" id="teacher-theory-grade-input" min="0" max="15" step="0.25" oninput="handleTeacherSummaryGradeInput()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold text-slate-900">
                         </div>
                         <div class="sm:col-span-2">
                             <label class="block text-[11px] font-bold text-slate-700 mb-1">Nota Práctica (0 - 5):</label>
-                            <input type="number" id="teacher-practical-grade-input" min="0" max="5" step="0.25" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold text-slate-900">
+                            <input type="number" id="teacher-practical-grade-input" min="0" max="5" step="0.25" oninput="handleTeacherSummaryGradeInput()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold text-slate-900">
                         </div>
                         <div class="sm:col-span-5">
                             <label class="block text-[11px] font-bold text-slate-700 mb-1">Observación general de corrección:</label>
@@ -231,23 +242,28 @@
                     <p id="teacher-grade-saved-msg" class="text-emerald-700 font-semibold hidden">Calificaciones de teoría y práctica guardadas; total actualizado.</p>
                 </div>
 
-                <!-- Respuestas en tiempo real (Solo Lectura) -->
-                <fieldset disabled class="space-y-5 opacity-95 text-xs">
-                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
-                        <h4 class="font-bold text-slate-900">Parte Teórica (Evaluación Docente · Máx. 15 Pts)</h4>
-                        <div id="t-live-theory" class="space-y-2"></div>
-                    </div>
-
+                <!-- Respuestas en tiempo real con Preguntas y Puntaje por Pregunta -->
+                <div class="space-y-5 text-xs">
                     <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
-                        <h4 class="font-bold text-slate-900">Ejercicio Práctico — Vista Previa del Formulario en Tiempo Real</h4>
-                        <div id="t-live-practical-preview" class="bg-white border border-slate-200 rounded-xl p-4 space-y-3"></div>
+                        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-2">
+                            <h4 class="font-bold text-slate-900 text-sm">Parte Teórica — Preguntas, Respuestas Subrayadas y Puntuación por Pregunta (Máx. 15 Pts)</h4>
+                            <span id="teacher-theory-subtotal-badge" class="bg-blue-100 text-blue-900 font-bold px-2.5 py-1 rounded-full">Subtotal Teoría: 0.00 / 15.00 pts</span>
+                        </div>
+                        <div id="t-live-theory" class="space-y-4"></div>
                     </div>
 
-                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
-                        <h4 class="font-bold text-slate-900">Ejercicio Práctico — Código HTML Generado del Formulario</h4>
-                        <pre id="t-live-practical-code" class="bg-slate-900 text-emerald-300 rounded-xl p-4 overflow-x-auto text-[11px] font-mono leading-relaxed"></pre>
-                    </div>
-                </fieldset>
+                    <fieldset disabled class="space-y-5 opacity-95">
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                            <h4 class="font-bold text-slate-900">Ejercicio Práctico — Vista Previa del Formulario en Tiempo Real</h4>
+                            <div id="t-live-practical-preview" class="bg-white border border-slate-200 rounded-xl p-4 space-y-3"></div>
+                        </div>
+
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+                            <h4 class="font-bold text-slate-900">Ejercicio Práctico — Código HTML Generado del Formulario</h4>
+                            <pre id="t-live-practical-code" class="bg-slate-900 text-emerald-300 rounded-xl p-4 overflow-x-auto text-[11px] font-mono leading-relaxed"></pre>
+                        </div>
+                    </fieldset>
+                </div>
             </div>
         </section>
 
@@ -478,6 +494,22 @@
             p3_4: "4. Nombre 5 atributos de los campos input y explique para qué sirven. (1 pt)"
         };
 
+        const THEORY_QUESTION_MAX_POINTS = {
+            p1_1: 1,
+            p1_2: 1,
+            p1_3: 1,
+            p1_4: 1,
+            p1_5: 1,
+            p2_1: 1,
+            p2_2: 1,
+            p2_3: 1,
+            p2_4: 1,
+            p3_1: 2,
+            p3_2: 2,
+            p3_3: 1,
+            p3_4: 1
+        };
+
         const P2_OPTION_LABELS = {
             p2_1: {
                 a: "a) La captura se realiza exclusivamente en almacenes analíticos y el ingreso en hojas de cálculo.",
@@ -533,6 +565,7 @@
             status: "en_proceso",
             exitCount: 0,
             theory: { p1: {}, p2: {}, p3: {} },
+            theoryItemScores: {},
             formFields: [],
             theoryScore: 0,
             practicalScore: 0,
@@ -545,6 +578,90 @@
             refreshStartedGroups();
             attachTheoryListeners();
         });
+
+        function escapeHtml(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function formatQuestionWithUnderlinedAnswer(qKey, theoryObj) {
+            const qText = THEORY_QUESTIONS_META[qKey] || qKey;
+
+            if (qKey.startsWith("p1_")) {
+                const rawAns = ((theoryObj?.p1 && theoryObj.p1[qKey]) || "").trim();
+                const displayAns = rawAns ? escapeHtml(rawAns) : '<span class="text-slate-400 italic font-normal">(sin respuesta)</span>';
+                const underlinedSpan = `<span class="font-bold text-blue-950 underline decoration-2 decoration-blue-800 underline-offset-4 px-1">${displayAns}</span>`;
+                if (/_{5,}/.test(qText)) {
+                    return escapeHtml(qText).replace(/_{5,}/, underlinedSpan);
+                }
+                return `${escapeHtml(qText)} ${underlinedSpan}`;
+            }
+
+            if (qKey.startsWith("p2_")) {
+                const selVal = (theoryObj?.p2 && theoryObj.p2[qKey]) || "";
+                const selLabel = selVal ? (P2_OPTION_LABELS[qKey]?.[selVal] || selVal) : "";
+                const ansHtml = selLabel
+                    ? `<div class="mt-2 pl-2"><span class="font-bold text-blue-950 underline decoration-2 decoration-blue-800 underline-offset-4">${escapeHtml(selLabel)}</span></div>`
+                    : `<div class="mt-2 pl-2"><span class="text-slate-400 italic underline decoration-slate-300 underline-offset-4">(Sin selección)</span></div>`;
+                return `<div class="font-medium text-slate-800">${escapeHtml(qText)}</div>${ansHtml}`;
+            }
+
+            const rawP3 = ((theoryObj?.p3 && theoryObj.p3[qKey]) || "").trim();
+            const ansP3Html = rawP3
+                ? `<div class="mt-2 pl-2"><span class="font-bold text-blue-950 underline decoration-2 decoration-blue-800 underline-offset-4 whitespace-pre-line">${escapeHtml(rawP3)}</span></div>`
+                : `<div class="mt-2 pl-2"><span class="text-slate-400 italic underline decoration-slate-300 underline-offset-4">(Sin respuesta)</span></div>`;
+            return `<div class="font-medium text-slate-800">${escapeHtml(qText)}</div>${ansP3Html}`;
+        }
+
+        function computeTheorySubtotalFromItems(itemScores = {}) {
+            let sum = 0;
+            Object.keys(THEORY_QUESTION_MAX_POINTS).forEach((qKey) => {
+                const maxPts = THEORY_QUESTION_MAX_POINTS[qKey];
+                const raw = parseFloat(itemScores[qKey]);
+                if (!Number.isNaN(raw)) {
+                    sum += Math.max(0, Math.min(maxPts, raw));
+                }
+            });
+            return Math.min(THEORY_MAX_POINTS, Number(sum.toFixed(2)));
+        }
+
+        function refreshTeacherRunningTotalsUI(theoryPts, practicalPts) {
+            const safeT = Math.max(0, Math.min(THEORY_MAX_POINTS, Number(theoryPts) || 0));
+            const safeP = Math.max(0, Math.min(PRACTICAL_MAX_POINTS, Number(practicalPts) || 0));
+            const totalPts = Math.min(THEORY_MAX_POINTS + PRACTICAL_MAX_POINTS, Number((safeT + safeP).toFixed(2)));
+
+            const tBadge = document.getElementById("teacher-live-theory-total");
+            const pBadge = document.getElementById("teacher-live-practical-total");
+            const gBadge = document.getElementById("teacher-live-grand-total");
+            const subBadge = document.getElementById("teacher-theory-subtotal-badge");
+            const metaEl = document.getElementById("t-live-group-meta");
+
+            if (tBadge) tBadge.textContent = `Teoría: ${safeT.toFixed(2)} / ${THEORY_MAX_POINTS}.00`;
+            if (pBadge) pBadge.textContent = `Práctica: ${safeP.toFixed(2)} / ${PRACTICAL_MAX_POINTS}.00`;
+            if (gBadge) gBadge.textContent = `Total Obtenido: ${totalPts.toFixed(2)} / ${(THEORY_MAX_POINTS + PRACTICAL_MAX_POINTS).toFixed(2)}`;
+            if (subBadge) subBadge.textContent = `Subtotal Teoría: ${safeT.toFixed(2)} / ${THEORY_MAX_POINTS}.00 pts`;
+
+            if (metaEl && selectedTeacherGroupData) {
+                metaEl.textContent = `Integrantes: ${(selectedTeacherGroupData.members || []).join(", ") || "N/A"} | Salidas: ${selectedTeacherGroupData.exitCount || 0}/${MAX_GROUP_EXITS} | Teoría: ${safeT.toFixed(2)}/${THEORY_MAX_POINTS} + Práctica: ${safeP.toFixed(2)}/${PRACTICAL_MAX_POINTS} = Total: ${totalPts.toFixed(2)}/${THEORY_MAX_POINTS + PRACTICAL_MAX_POINTS}.00 pts`;
+            }
+        }
+
+        window.handleTeacherSummaryGradeInput = function() {
+            const rawT = parseFloat(document.getElementById("teacher-theory-grade-input").value);
+            const rawP = parseFloat(document.getElementById("teacher-practical-grade-input").value);
+            const tPts = Math.max(0, Math.min(THEORY_MAX_POINTS, Number.isNaN(rawT) ? 0 : rawT));
+            const pPts = Math.max(0, Math.min(PRACTICAL_MAX_POINTS, Number.isNaN(rawP) ? 0 : rawP));
+
+            if (selectedTeacherGroupData) {
+                selectedTeacherGroupData.theoryScore = tPts;
+                selectedTeacherGroupData.practicalScore = pPts;
+                selectedTeacherGroupData.score = Math.min(THEORY_MAX_POINTS + PRACTICAL_MAX_POINTS, Number((tPts + pPts).toFixed(2)));
+            }
+            refreshTeacherRunningTotalsUI(tPts, pPts);
+        };
 
         function buildCustomLimitAttrs(f) {
             const parts = [];
@@ -817,7 +934,8 @@
                         ? '<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold text-[11px]">Finalizado</span>'
                         : '<span class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-bold text-[11px]">En proceso</span>';
 
-                    const tPts = Number(data.theoryScore ?? 0).toFixed(2);
+                    const hasItemScores = data.theoryItemScores && Object.keys(data.theoryItemScores).length > 0;
+                    const tPts = Number(hasItemScores ? computeTheorySubtotalFromItems(data.theoryItemScores) : (data.theoryScore ?? 0)).toFixed(2);
                     const pPts = Number(data.practicalScore ?? 0).toFixed(2);
                     const totPts = Number(data.score ?? (parseFloat(tPts) + parseFloat(pPts))).toFixed(2);
 
@@ -825,10 +943,10 @@
                         <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 flex flex-col justify-between gap-3">
                             <div class="space-y-1">
                                 <div class="flex justify-between items-center gap-2">
-                                    <h3 class="font-bold text-slate-900 text-sm">${data.groupName || d.id}</h3>
+                                    <h3 class="font-bold text-slate-900 text-sm">${escapeHtml(data.groupName || d.id)}</h3>
                                     ${badge}
                                 </div>
-                                <p class="text-slate-600"><strong>Integrantes:</strong> ${(data.members || []).join(", ") || "Sin integrantes"}</p>
+                                <p class="text-slate-600"><strong>Integrantes:</strong> ${escapeHtml((data.members || []).join(", ") || "Sin integrantes")}</p>
                                 <p class="text-slate-600"><strong>Salidas:</strong> ${data.exitCount || 0} / ${MAX_GROUP_EXITS}</p>
                                 <p class="text-slate-700 font-semibold">Teoría: ${tPts}/${THEORY_MAX_POINTS} · Práctica: ${pPts}/${PRACTICAL_MAX_POINTS} · Total: ${totPts}/${THEORY_MAX_POINTS + PRACTICAL_MAX_POINTS}</p>
                             </div>
@@ -889,13 +1007,92 @@
             });
         };
 
+        window.updateTeacherQuestionScore = async function(qKey, rawVal) {
+            if (!selectedTeacherGroupData || !selectedTeacherGroupData.id) return;
+            const maxPts = THEORY_QUESTION_MAX_POINTS[qKey] ?? 1;
+            const parsed = parseFloat(rawVal);
+            const clamped = Math.max(0, Math.min(maxPts, Number.isNaN(parsed) ? 0 : parsed));
+
+            selectedTeacherGroupData.theoryItemScores = {
+                ...(selectedTeacherGroupData.theoryItemScores || {}),
+                [qKey]: clamped
+            };
+
+            const computedTheoryScore = computeTheorySubtotalFromItems(selectedTeacherGroupData.theoryItemScores);
+            const practicalPts = Number(selectedTeacherGroupData.practicalScore ?? 0);
+            const totalPts = Math.min(THEORY_MAX_POINTS + PRACTICAL_MAX_POINTS, Number((computedTheoryScore + practicalPts).toFixed(2)));
+
+            selectedTeacherGroupData.theoryScore = computedTheoryScore;
+            selectedTeacherGroupData.score = totalPts;
+
+            const tGradeInput = document.getElementById("teacher-theory-grade-input");
+            if (tGradeInput && document.activeElement !== tGradeInput) {
+                tGradeInput.value = computedTheoryScore;
+            }
+            refreshTeacherRunningTotalsUI(computedTheoryScore, practicalPts);
+
+            if (window.firebaseAvailable && window.db) {
+                const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+                await updateDoc(doc(window.db, COLLECTION_NAME, selectedTeacherGroupData.id), {
+                    [`theoryItemScores.${qKey}`]: clamped,
+                    theoryScore: computedTheoryScore,
+                    score: totalPts
+                });
+            }
+        };
+
+        function renderTeacherQuestionSection(title, qKeys, data) {
+            const theoryObj = data.theory || {};
+            const itemScores = data.theoryItemScores || {};
+
+            const cardsHtml = qKeys.map((qKey) => {
+                const maxPts = THEORY_QUESTION_MAX_POINTS[qKey] ?? 1;
+                const currentItemScore = itemScores[qKey] ?? 0;
+                const formattedQA = formatQuestionWithUnderlinedAnswer(qKey, theoryObj);
+
+                return `
+                    <div class="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                        <div class="text-xs leading-relaxed text-slate-800 flex-1">
+                            ${formattedQA}
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                            <label class="text-[11px] font-bold text-amber-950 whitespace-nowrap">Nota (0 - ${maxPts}):</label>
+                            <input
+                                type="number"
+                                data-q-score="${qKey}"
+                                min="0"
+                                max="${maxPts}"
+                                step="0.25"
+                                value="${currentItemScore}"
+                                onchange="updateTeacherQuestionScore('${qKey}', this.value)"
+                                class="w-20 bg-white border border-slate-300 rounded px-2 py-1 font-mono font-bold text-slate-900 text-xs outline-none focus:ring-2 focus:ring-blue-500"
+                            >
+                            <span class="text-[11px] font-semibold text-slate-600">/ ${maxPts} pt${maxPts > 1 ? "s" : ""}</span>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            return `
+                <div class="space-y-2.5">
+                    <h5 class="font-bold text-slate-800 text-xs uppercase tracking-wider">${escapeHtml(title)}</h5>
+                    <div class="space-y-2.5">${cardsHtml}</div>
+                </div>
+            `;
+        }
+
         function renderTeacherLiveDetail(data) {
-            const tPts = Number(data.theoryScore ?? 0);
+            const hasItemScores = data.theoryItemScores && Object.keys(data.theoryItemScores).length > 0;
+            const tPts = hasItemScores
+                ? computeTheorySubtotalFromItems(data.theoryItemScores)
+                : Number(data.theoryScore ?? 0);
             const pPts = Number(data.practicalScore ?? 0);
-            const totPts = tPts + pPts;
+            const totPts = Math.min(THEORY_MAX_POINTS + PRACTICAL_MAX_POINTS, Number((tPts + pPts).toFixed(2)));
 
             document.getElementById("t-live-group-title").textContent = `${data.groupName || data.id} · ${data.status === "finalizado" ? "Finalizado" : "En proceso"}`;
             document.getElementById("t-live-group-meta").textContent = `Integrantes: ${(data.members || []).join(", ") || "N/A"} | Salidas: ${data.exitCount || 0}/${MAX_GROUP_EXITS} | Teoría: ${tPts.toFixed(2)}/${THEORY_MAX_POINTS} + Práctica: ${pPts.toFixed(2)}/${PRACTICAL_MAX_POINTS} = Total: ${totPts.toFixed(2)}/${THEORY_MAX_POINTS + PRACTICAL_MAX_POINTS}.00 pts`;
+
+            refreshTeacherRunningTotalsUI(tPts, pPts);
 
             const hasSavedPdf = Boolean(data.pdfBase64 && typeof data.pdfBase64 === "string" && data.pdfBase64.startsWith("data:application/pdf"));
             const pdfStatusEl = document.getElementById("t-live-pdf-status");
@@ -919,16 +1116,24 @@
                 feedbackInput.value = data.teacherFeedback || "";
             }
 
-            const t = data.theory || {};
-            const allTheory = [
-                ...Object.entries(t.p1 || {}).map(([k, v]) => `[Completación · ${k}] ${v || "(Vacía)"}`),
-                ...Object.entries(t.p2 || {}).map(([k, v]) => `[Selección · ${k}] ${v || "(Sin marcar)"}`),
-                ...Object.entries(t.p3 || {}).map(([k, v]) => `[Desarrollo · ${k}] ${v || "(Vacía)"}`)
-            ];
+            const activeScoreInput = document.activeElement?.dataset?.qScore || "";
+            const theoryContainer = document.getElementById("t-live-theory");
+            const combinedHtml = [
+                renderTeacherQuestionSection("I Parte: Completación (1 pt c/u · 5 pts)", ["p1_1", "p1_2", "p1_3", "p1_4", "p1_5"], data),
+                renderTeacherQuestionSection("II Parte: Selección Simple (1 pt c/u · 4 pts)", ["p2_1", "p2_2", "p2_3", "p2_4"], data),
+                renderTeacherQuestionSection("III Parte: Desarrollo (Preg. 1 y 2: 2 pts c/u · Preg. 3 y 4: 1 pt c/u · 6 pts)", ["p3_1", "p3_2", "p3_3", "p3_4"], data)
+            ].join("");
 
-            document.getElementById("t-live-theory").innerHTML = allTheory.length
-                ? allTheory.map((line) => `<div class="bg-white border border-slate-200 rounded p-2 text-slate-800">${line}</div>`).join("")
-                : '<p class="text-slate-400 italic">Sin respuestas teóricas aún.</p>';
+            if (!activeScoreInput) {
+                theoryContainer.innerHTML = combinedHtml;
+            } else {
+                theoryContainer.querySelectorAll("input[data-q-score]").forEach((inp) => {
+                    const key = inp.dataset.qScore;
+                    if (key !== activeScoreInput) {
+                        inp.value = (data.theoryItemScores || {})[key] ?? 0;
+                    }
+                });
+            }
 
             const fields = data.formFields || [];
             document.getElementById("t-live-practical-preview").innerHTML = buildFormPreviewHTML(fields);
@@ -937,15 +1142,32 @@
 
         window.saveTeacherFullGrade = async function() {
             if (!selectedTeacherGroupData || !selectedTeacherGroupData.id || !window.firebaseAvailable || !window.db) return;
-            const rawT = parseFloat(document.getElementById("teacher-theory-grade-input").value);
+
+            const itemScores = {};
+            document.querySelectorAll("#t-live-theory input[data-q-score]").forEach((inp) => {
+                const qKey = inp.dataset.qScore;
+                const maxPts = THEORY_QUESTION_MAX_POINTS[qKey] ?? 1;
+                const parsed = parseFloat(inp.value);
+                itemScores[qKey] = Math.max(0, Math.min(maxPts, Number.isNaN(parsed) ? 0 : parsed));
+            });
+
+            const rawTInput = document.getElementById("teacher-theory-grade-input").value;
+            const hasManualTheoryOverride = rawTInput !== "" && !Number.isNaN(parseFloat(rawTInput));
+            const computedFromItems = computeTheorySubtotalFromItems(itemScores);
+            const theoryPts = hasManualTheoryOverride
+                ? Math.max(0, Math.min(THEORY_MAX_POINTS, parseFloat(rawTInput)))
+                : computedFromItems;
+
             const rawP = parseFloat(document.getElementById("teacher-practical-grade-input").value);
-            const theoryPts = Math.max(0, Math.min(THEORY_MAX_POINTS, Number.isNaN(rawT) ? 0 : rawT));
             const practicalPts = Math.max(0, Math.min(PRACTICAL_MAX_POINTS, Number.isNaN(rawP) ? 0 : rawP));
-            const totalPts = Math.min(THEORY_MAX_POINTS + PRACTICAL_MAX_POINTS, theoryPts + practicalPts);
+            const totalPts = Math.min(THEORY_MAX_POINTS + PRACTICAL_MAX_POINTS, Number((theoryPts + practicalPts).toFixed(2)));
             const feedback = document.getElementById("teacher-feedback-input").value.trim();
+
+            refreshTeacherRunningTotalsUI(theoryPts, practicalPts);
 
             const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
             await updateDoc(doc(window.db, COLLECTION_NAME, selectedTeacherGroupData.id), {
+                theoryItemScores: itemScores,
                 theoryScore: theoryPts,
                 practicalScore: practicalPts,
                 score: totalPts,
@@ -1088,6 +1310,7 @@
                     status: "en_proceso",
                     exitCount: 0,
                     theory: { p1: {}, p2: {}, p3: {} },
+                    theoryItemScores: {},
                     formFields: [],
                     theoryScore: 0,
                     practicalScore: 0,
@@ -1385,12 +1608,12 @@
 
                             <div class="sm:col-span-2">
                                 <label class="block text-[10px] font-bold text-slate-500 uppercase">Etiqueta</label>
-                                <input type="text" data-field-key="${f.id}:label" value="${(f.label || "").replace(/"/g, "&quot;")}" oninput="updateFormFieldProp('${f.id}', 'label', this.value)" placeholder="Ej. Cédula_Paciente" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
+                                <input type="text" data-field-key="${f.id}:label" value="${escapeHtml(f.label || "")}" oninput="updateFormFieldProp('${f.id}', 'label', this.value)" placeholder="Ej. Cédula_Paciente" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
                             </div>
 
                             <div class="sm:col-span-2">
                                 <label class="block text-[10px] font-bold text-slate-500 uppercase">name=""</label>
-                                <input type="text" data-field-key="${f.id}:name" value="${(f.name || "").replace(/"/g, "&quot;")}" oninput="updateFormFieldProp('${f.id}', 'name', this.value)" placeholder="Ej. cedula_paciente" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 font-mono">
+                                <input type="text" data-field-key="${f.id}:name" value="${escapeHtml(f.name || "")}" oninput="updateFormFieldProp('${f.id}', 'name', this.value)" placeholder="Ej. cedula_paciente" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 font-mono">
                             </div>
 
                             <div class="sm:col-span-1 flex flex-col items-center">
@@ -1406,28 +1629,28 @@
                         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
                             <div class="${isSelect ? "sm:col-span-4" : "sm:col-span-6"}">
                                 <label class="block text-[10px] font-bold text-slate-500 uppercase">placeholder</label>
-                                <input type="text" data-field-key="${f.id}:placeholder" value="${(f.placeholder || "").replace(/"/g, "&quot;")}" oninput="updateFormFieldProp('${f.id}', 'placeholder', this.value)" placeholder="Ej. V-12345678" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
+                                <input type="text" data-field-key="${f.id}:placeholder" value="${escapeHtml(f.placeholder || "")}" oninput="updateFormFieldProp('${f.id}', 'placeholder', this.value)" placeholder="Ej. V-12345678" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
                             </div>
 
                             <div class="sm:col-span-2">
                                 <label class="block text-[10px] font-bold text-slate-500 uppercase">limit</label>
-                                <input type="text" data-field-key="${f.id}:limit" value="${(f.limit || "").replace(/"/g, "&quot;")}" oninput="updateFormFieldProp('${f.id}', 'limit', this.value)" placeholder="Ej. 10" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 font-mono">
+                                <input type="text" data-field-key="${f.id}:limit" value="${escapeHtml(f.limit || "")}" oninput="updateFormFieldProp('${f.id}', 'limit', this.value)" placeholder="Ej. 10" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 font-mono">
                             </div>
 
                             <div class="sm:col-span-2">
                                 <label class="block text-[10px] font-bold text-slate-500 uppercase">limit-min</label>
-                                <input type="text" data-field-key="${f.id}:limitMin" value="${(f.limitMin || "").replace(/"/g, "&quot;")}" oninput="updateFormFieldProp('${f.id}', 'limitMin', this.value)" placeholder="Ej. 1" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 font-mono">
+                                <input type="text" data-field-key="${f.id}:limitMin" value="${escapeHtml(f.limitMin || "")}" oninput="updateFormFieldProp('${f.id}', 'limitMin', this.value)" placeholder="Ej. 1" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 font-mono">
                             </div>
 
                             <div class="sm:col-span-2">
                                 <label class="block text-[10px] font-bold text-slate-500 uppercase">limit-max</label>
-                                <input type="text" data-field-key="${f.id}:limitMax" value="${(f.limitMax || "").replace(/"/g, "&quot;")}" oninput="updateFormFieldProp('${f.id}', 'limitMax', this.value)" placeholder="Ej. 100" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 font-mono">
+                                <input type="text" data-field-key="${f.id}:limitMax" value="${escapeHtml(f.limitMax || "")}" oninput="updateFormFieldProp('${f.id}', 'limitMax', this.value)" placeholder="Ej. 100" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 font-mono">
                             </div>
 
                             ${isSelect ? `
                                 <div class="sm:col-span-2">
                                     <label class="block text-[10px] font-bold text-slate-500 uppercase">Opciones (,)</label>
-                                    <input type="text" data-field-key="${f.id}:options" value="${(f.options || "").replace(/"/g, "&quot;")}" oninput="updateFormFieldProp('${f.id}', 'options', this.value)" placeholder="Ej. Medicina General, Pediatría, Cardiología, Traumatología" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
+                                    <input type="text" data-field-key="${f.id}:options" value="${escapeHtml(f.options || "")}" oninput="updateFormFieldProp('${f.id}', 'options', this.value)" placeholder="Ej. Medicina General, Pediatría, Cardiología, Traumatología" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
                                 </div>
                             ` : ""}
                         </div>
@@ -1482,13 +1705,13 @@
             document.getElementById("receipt-timestamp").textContent = new Date().toLocaleString();
 
             document.getElementById("receipt-details").innerHTML = Object.entries(latestEntry).map(([k, v]) => `
-                <div class="bg-white border border-blue-100 rounded p-2"><strong>${k}:</strong> ${v || "-"}</div>
+                <div class="bg-white border border-blue-100 rounded p-2"><strong>${escapeHtml(k)}:</strong> ${escapeHtml(v || "-")}</div>
             `).join("");
 
             const uniqueCols = Array.from(new Set(cols));
-            document.getElementById("daily-quotes-head").innerHTML = uniqueCols.map((c) => `<th class="p-2">${c}</th>`).join("");
+            document.getElementById("daily-quotes-head").innerHTML = uniqueCols.map((c) => `<th class="p-2">${escapeHtml(c)}</th>`).join("");
             document.getElementById("daily-quotes-body").innerHTML = dailyAppointments.map((row) => `
-                <tr>${uniqueCols.map((c) => `<td class="p-2">${row[c] || ""}</td>`).join("")}</tr>
+                <tr>${uniqueCols.map((c) => `<td class="p-2">${escapeHtml(row[c] || "")}</td>`).join("")}</tr>
             `).join("");
         }
 
@@ -1743,7 +1966,8 @@
             y += 6;
 
             if (includeCorrection) {
-                const tPts = Number(data.theoryScore ?? 0).toFixed(2);
+                const hasItemScores = data.theoryItemScores && Object.keys(data.theoryItemScores).length > 0;
+                const tPts = Number(hasItemScores ? computeTheorySubtotalFromItems(data.theoryItemScores) : (data.theoryScore ?? 0)).toFixed(2);
                 const pPts = Number(data.practicalScore ?? 0).toFixed(2);
                 const totPts = Number(data.score ?? (parseFloat(tPts) + parseFloat(pPts))).toFixed(2);
                 pdf.setFont("helvetica", "bold");
@@ -1759,6 +1983,7 @@
             y += 4;
 
             const t = data.theory || {};
+            const itemScores = data.theoryItemScores || {};
 
             // I PARTE: COMPLETACIÓN
             ensureSpace(14);
@@ -1771,9 +1996,17 @@
             ["p1_1", "p1_2", "p1_3", "p1_4", "p1_5"].forEach((key) => {
                 const qText = THEORY_QUESTIONS_META[key] || key;
                 const ans = ((t.p1 && t.p1[key]) || "").trim();
+                const maxPts = THEORY_QUESTION_MAX_POINTS[key] ?? 1;
+                const qScore = Number(itemScores[key] ?? 0).toFixed(2);
 
                 ensureSpace(14);
-                y = drawInlineBlankAnswerInQuestion(pdf, qText, ans, 22, y, 170, 4.8) + 3.5;
+                y = drawInlineBlankAnswerInQuestion(pdf, qText, ans, 22, y, includeCorrection ? 142 : 170, 4.8);
+                if (includeCorrection) {
+                    pdf.setFont("helvetica", "bold");
+                    pdf.text(`[${qScore}/${maxPts} pt]`, 168, y - 4.8);
+                    pdf.setFont("helvetica", "normal");
+                }
+                y += 3.5;
             });
 
             // II PARTE: SELECCIÓN SIMPLE
@@ -1788,11 +2021,18 @@
                 const qText = THEORY_QUESTIONS_META[key] || key;
                 const selVal = (t.p2 && t.p2[key]) || "";
                 const selLabel = selVal ? (P2_OPTION_LABELS[key]?.[selVal] || selVal) : "(Sin marcar)";
+                const maxPts = THEORY_QUESTION_MAX_POINTS[key] ?? 1;
+                const qScore = Number(itemScores[key] ?? 0).toFixed(2);
 
                 ensureSpace(14);
                 pdf.setFont("helvetica", "normal");
-                const qLines = pdf.splitTextToSize(qText, 170);
+                const qLines = pdf.splitTextToSize(qText, includeCorrection ? 142 : 170);
                 pdf.text(qLines, 22, y);
+                if (includeCorrection) {
+                    pdf.setFont("helvetica", "bold");
+                    pdf.text(`[${qScore}/${maxPts} pt]`, 168, y);
+                    pdf.setFont("helvetica", "normal");
+                }
                 y += qLines.length * 4.8;
 
                 ensureSpace(7);
@@ -1810,11 +2050,18 @@
             ["p3_1", "p3_2", "p3_3", "p3_4"].forEach((key) => {
                 const qText = THEORY_QUESTIONS_META[key] || key;
                 const ans = ((t.p3 && t.p3[key]) || "").trim();
+                const maxPts = THEORY_QUESTION_MAX_POINTS[key] ?? 1;
+                const qScore = Number(itemScores[key] ?? 0).toFixed(2);
 
                 ensureSpace(12);
                 pdf.setFont("helvetica", "normal");
-                const qLines = pdf.splitTextToSize(qText, 170);
+                const qLines = pdf.splitTextToSize(qText, includeCorrection ? 142 : 170);
                 pdf.text(qLines, 22, y);
+                if (includeCorrection) {
+                    pdf.setFont("helvetica", "bold");
+                    pdf.text(`[${qScore}/${maxPts} pts]`, 168, y);
+                    pdf.setFont("helvetica", "normal");
+                }
                 y += qLines.length * 4.8;
 
                 ensureSpace(8);
@@ -1969,3 +2216,4 @@
     </script>
 </body>
 </html>
+
