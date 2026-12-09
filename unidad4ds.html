@@ -358,13 +358,13 @@
                         <div class="flex flex-wrap justify-between items-center gap-2">
                             <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Agregar Campos al Formulario Web</h4>
                             <div class="flex flex-wrap gap-2">
-                                <button type="button" onclick="addFormField('input', 'date')" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">+ input</button>
+                                <button type="button" onclick="addFormField('input', 'text')" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">+ input</button>
                                 <button type="button" onclick="addFormField('select', '')" class="bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">+ select</button>
                                 <button type="button" onclick="addFormField('textarea', '')" class="bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">+ textarea</button>
                                 <button type="button" onclick="addFormField('button', 'submit')" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">+ button</button>
                             </div>
                         </div>
-                        <p class="text-[11px] text-slate-500">Configura cada campo con su elemento (<strong>input</strong>, <strong>select</strong>, <strong>button</strong>, <strong>textarea</strong>), <strong>type</strong> (en input: <strong>date</strong>, <strong>tel</strong>, <strong>email</strong>, <strong>radio</strong>), <strong>name</strong>, <strong>placeholder</strong> y <strong>required</strong>.</p>
+                        <p class="text-[11px] text-slate-500">Configura cada campo con su elemento (<strong>input</strong>, <strong>select</strong>, <strong>button</strong>, <strong>textarea</strong>), <strong>type</strong> (en input: <strong>text</strong>, <strong>int</strong>, <strong>date</strong>, <strong>tel</strong>, <strong>email</strong>, <strong>radio</strong>), ubicación (<strong>Al costado</strong> o <strong>Línea siguiente</strong>), <strong>name</strong>, <strong>placeholder</strong> y <strong>required</strong>.</p>
                     </div>
 
                     <div id="form-builder-list" class="space-y-3"></div>
@@ -376,7 +376,7 @@
                     </div>
 
                     <form id="live-clinic-form" onsubmit="handlePreviewFormSubmit(event)" class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-4">
-                        <div id="live-form-fields" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs"></div>
+                        <div id="live-form-fields" class="space-y-3 text-xs"></div>
                     </form>
 
                     <div id="clinic-output-panel" class="hidden bg-blue-50/60 border border-blue-200 rounded-xl p-4 space-y-4 text-xs">
@@ -434,6 +434,7 @@
         const COLLECTION_NAME = "evaluacion_taller2";
         const DURATION_SECONDS = 90 * 60;
         const TEACHER_ACCESS_KEY = "t2ds2026";
+        const VALID_INPUT_TYPES = ["text", "int", "date", "tel", "email", "radio"];
 
         const PRESET_GROUPS = {
             g1: { label: "Grupo 1", members: ["Víctor Mota", "Eduardo Sifontes", "Reymari Jiménez"] },
@@ -606,7 +607,10 @@
 
             const fields = data.formFields || [];
             document.getElementById("t-live-practical").innerHTML = fields.length
-                ? fields.map((f) => `<div class="bg-white border border-slate-200 rounded p-2 font-mono text-[11px] text-slate-800">&lt;${f.tag}${f.type ? ` type="${f.type}"` : ""}&gt; name="${f.name || ""}" placeholder="${f.placeholder || ""}" required=${Boolean(f.required)}</div>`).join("")
+                ? fields.map((f) => {
+                    const posLabel = f.placement === "next_line" ? "Línea siguiente" : "Al costado";
+                    return `<div class="bg-white border border-slate-200 rounded p-2 font-mono text-[11px] text-slate-800">&lt;${f.tag}${f.type ? ` type="${f.type}"` : ""}&gt; name="${f.name || ""}" placeholder="${f.placeholder || ""}" required=${Boolean(f.required)} [${posLabel}]</div>`;
+                }).join("")
                 : '<p class="text-slate-400 italic">Sin campos agregados en el formulario aún.</p>';
         }
 
@@ -898,12 +902,14 @@
             return { p1, p2, p3 };
         }
 
-        window.addFormField = function(tag = "input", inputType = "date") {
+        window.addFormField = function(tag = "input", inputType = "text") {
+            const isFirst = sessionState.formFields.length === 0;
             sessionState.formFields.push({
                 id: "fld_" + Math.random().toString(36).substring(2, 8),
                 label: "",
                 tag: tag,
-                type: tag === "input" ? (inputType || "date") : (tag === "button" ? "submit" : ""),
+                type: tag === "input" ? (inputType || "text") : (tag === "button" ? "submit" : ""),
+                placement: isFirst ? "next_line" : "beside",
                 name: "",
                 placeholder: "",
                 required: false,
@@ -926,8 +932,8 @@
             if (!item) return;
             item[prop] = val;
             if (prop === "tag") {
-                if (val === "input" && !["date", "tel", "email", "radio"].includes(item.type)) {
-                    item.type = "date";
+                if (val === "input" && !VALID_INPUT_TYPES.includes(item.type)) {
+                    item.type = "text";
                 } else if (val === "button") {
                     item.type = "submit";
                 } else if (val !== "input" && val !== "button") {
@@ -946,10 +952,11 @@
                 return;
             }
 
-            list.innerHTML = sessionState.formFields.map((f) => {
+            list.innerHTML = sessionState.formFields.map((f, idx) => {
                 const isInput = f.tag === "input";
                 const isSelect = f.tag === "select";
                 const isButton = f.tag === "button";
+                const placementVal = f.placement || (idx === 0 ? "next_line" : "beside");
 
                 return `
                     <div class="bg-slate-50 border border-slate-300 rounded-xl p-3.5 space-y-2.5 text-xs">
@@ -968,6 +975,8 @@
                                 <label class="block text-[10px] font-bold text-slate-500 uppercase">type</label>
                                 ${isInput ? `
                                     <select onchange="updateFormFieldProp('${f.id}', 'type', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
+                                        <option value="text" ${f.type === "text" ? "selected" : ""}>text</option>
+                                        <option value="int" ${f.type === "int" ? "selected" : ""}>int</option>
                                         <option value="date" ${f.type === "date" ? "selected" : ""}>date</option>
                                         <option value="tel" ${f.type === "tel" ? "selected" : ""}>tel</option>
                                         <option value="email" ${f.type === "email" ? "selected" : ""}>email</option>
@@ -985,18 +994,21 @@
                             </div>
 
                             <div class="sm:col-span-2">
-                                <label class="block text-[10px] font-bold text-slate-500 uppercase">Etiqueta visible</label>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase">Ubicación</label>
+                                <select onchange="updateFormFieldProp('${f.id}', 'placement', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
+                                    <option value="beside" ${placementVal === "beside" ? "selected" : ""}>Al costado</option>
+                                    <option value="next_line" ${placementVal === "next_line" ? "selected" : ""}>Línea siguiente</option>
+                                </select>
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase">Etiqueta</label>
                                 <input type="text" value="${f.label || ""}" oninput="updateFormFieldProp('${f.id}', 'label', this.value)" placeholder="Ej. Cédula_Paciente" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
                             </div>
 
                             <div class="sm:col-span-2">
                                 <label class="block text-[10px] font-bold text-slate-500 uppercase">name=""</label>
                                 <input type="text" value="${f.name || ""}" oninput="updateFormFieldProp('${f.id}', 'name', this.value)" placeholder="Ej. cedula_paciente" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 font-mono">
-                            </div>
-
-                            <div class="sm:col-span-2">
-                                <label class="block text-[10px] font-bold text-slate-500 uppercase">placeholder</label>
-                                <input type="text" value="${f.placeholder || ""}" oninput="updateFormFieldProp('${f.id}', 'placeholder', this.value)" placeholder="Ej. V-12345678" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
                             </div>
 
                             <div class="sm:col-span-1 flex flex-col items-center">
@@ -1009,12 +1021,19 @@
                             </div>
                         </div>
 
-                        ${isSelect ? `
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-500 uppercase">Opciones del select (separadas por coma)</label>
-                                <input type="text" value="${f.options || ""}" oninput="updateFormFieldProp('${f.id}', 'options', this.value)" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                            <div class="${isSelect ? "sm:col-span-5" : "sm:col-span-12"}">
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase">placeholder</label>
+                                <input type="text" value="${f.placeholder || ""}" oninput="updateFormFieldProp('${f.id}', 'placeholder', this.value)" placeholder="Ej. V-12345678" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
                             </div>
-                        ` : ""}
+
+                            ${isSelect ? `
+                                <div class="sm:col-span-7">
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase">Opciones del select (separadas por coma)</label>
+                                    <input type="text" value="${f.options || ""}" oninput="updateFormFieldProp('${f.id}', 'options', this.value)" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5">
+                                </div>
+                            ` : ""}
+                        </div>
                     </div>
                 `;
             }).join("");
@@ -1023,70 +1042,94 @@
         function renderLiveFormPreview() {
             const container = document.getElementById("live-form-fields");
             if (!sessionState.formFields.length) {
-                container.innerHTML = '<p class="text-slate-400 italic col-span-full">El formulario aparecerá aquí a medida que agregues campos.</p>';
+                container.innerHTML = '<p class="text-slate-400 italic">El formulario aparecerá aquí a medida que agregues campos.</p>';
                 return;
             }
 
-            container.innerHTML = sessionState.formFields.map((f) => {
-                const reqAttr = f.required ? "required" : "";
-                const reqBadge = f.required ? ' <span class="text-red-600 font-bold">*</span>' : "";
-                const nameAttr = f.name ? `name="${f.name}"` : "";
-                const phAttr = f.placeholder ? `placeholder="${f.placeholder}"` : "";
-                const lbl = f.label || f.name || f.tag;
+            // Agrupa en filas: si un campo pide "next_line" (o es el primero), inicia una nueva fila
+            const rows = [];
+            sessionState.formFields.forEach((f, idx) => {
+                const startNewRow = idx === 0 || f.placement === "next_line" || rows.length === 0;
+                if (startNewRow) {
+                    rows.push([f]);
+                } else {
+                    rows[rows.length - 1].push(f);
+                }
+            });
 
-                if (f.tag === "input") {
-                    if (f.type === "radio") {
+            container.innerHTML = rows.map((rowFields) => {
+                const colsClass = rowFields.length === 1 ? "grid-cols-1" : `grid-cols-1 md:grid-cols-${Math.min(rowFields.length, 3)}`;
+                const innerHtml = rowFields.map((f) => {
+                    const reqAttr = f.required ? "required" : "";
+                    const reqBadge = f.required ? ' <span class="text-red-600 font-bold">*</span>' : "";
+                    const nameAttr = f.name ? `name="${f.name}"` : "";
+                    const phAttr = f.placeholder ? `placeholder="${f.placeholder}"` : "";
+                    const lbl = f.label || f.name || f.tag;
+
+                    if (f.tag === "input") {
+                        if (f.type === "radio") {
+                            return `
+                                <div class="bg-white border border-slate-200 rounded-lg p-3 space-y-1">
+                                    <label class="font-bold text-slate-700">${lbl}${reqBadge}</label>
+                                    <label class="flex items-center gap-2 pt-1">
+                                        <input type="radio" ${nameAttr} ${reqAttr} value="${f.placeholder || "Opción 1"}">
+                                        <span>${f.placeholder || "Opción"}</span>
+                                    </label>
+                                </div>
+                            `;
+                        }
+                        if (f.type === "int") {
+                            return `
+                                <div class="bg-white border border-slate-200 rounded-lg p-3 space-y-1">
+                                    <label class="block font-bold text-slate-700">${lbl}${reqBadge}</label>
+                                    <input type="number" step="1" inputmode="numeric" ${nameAttr} ${phAttr} ${reqAttr} class="w-full border border-slate-300 rounded px-2.5 py-1.5">
+                                </div>
+                            `;
+                        }
                         return `
                             <div class="bg-white border border-slate-200 rounded-lg p-3 space-y-1">
-                                <label class="font-bold text-slate-700">${lbl}${reqBadge}</label>
-                                <label class="flex items-center gap-2 pt-1">
-                                    <input type="radio" ${nameAttr} ${reqAttr} value="${f.placeholder || "Opción 1"}">
-                                    <span>${f.placeholder || "Opción"}</span>
-                                </label>
+                                <label class="block font-bold text-slate-700">${lbl}${reqBadge}</label>
+                                <input type="${f.type || "text"}" ${nameAttr} ${phAttr} ${reqAttr} class="w-full border border-slate-300 rounded px-2.5 py-1.5">
                             </div>
                         `;
                     }
-                    return `
-                        <div class="bg-white border border-slate-200 rounded-lg p-3 space-y-1">
-                            <label class="block font-bold text-slate-700">${lbl}${reqBadge}</label>
-                            <input type="${f.type || "date"}" ${nameAttr} ${phAttr} ${reqAttr} class="w-full border border-slate-300 rounded px-2.5 py-1.5">
-                        </div>
-                    `;
-                }
 
-                if (f.tag === "select") {
-                    const opts = (f.options || "").split(",").map((s) => s.trim()).filter(Boolean);
-                    return `
-                        <div class="bg-white border border-slate-200 rounded-lg p-3 space-y-1">
-                            <label class="block font-bold text-slate-700">${lbl}${reqBadge}</label>
-                            <select ${nameAttr} ${reqAttr} class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
-                                <option value="">-- Seleccione --</option>
-                                ${opts.map((o) => `<option value="${o}">${o}</option>`).join("")}
-                            </select>
-                        </div>
-                    `;
-                }
+                    if (f.tag === "select") {
+                        const opts = (f.options || "").split(",").map((s) => s.trim()).filter(Boolean);
+                        return `
+                            <div class="bg-white border border-slate-200 rounded-lg p-3 space-y-1">
+                                <label class="block font-bold text-slate-700">${lbl}${reqBadge}</label>
+                                <select ${nameAttr} ${reqAttr} class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                                    <option value="">-- Seleccione --</option>
+                                    ${opts.map((o) => `<option value="${o}">${o}</option>`).join("")}
+                                </select>
+                            </div>
+                        `;
+                    }
 
-                if (f.tag === "textarea") {
-                    return `
-                        <div class="bg-white border border-slate-200 rounded-lg p-3 space-y-1 md:col-span-2">
-                            <label class="block font-bold text-slate-700">${lbl}${reqBadge}</label>
-                            <textarea ${nameAttr} ${phAttr} ${reqAttr} rows="2" class="w-full border border-slate-300 rounded px-2.5 py-1.5"></textarea>
-                        </div>
-                    `;
-                }
+                    if (f.tag === "textarea") {
+                        return `
+                            <div class="bg-white border border-slate-200 rounded-lg p-3 space-y-1">
+                                <label class="block font-bold text-slate-700">${lbl}${reqBadge}</label>
+                                <textarea ${nameAttr} ${phAttr} ${reqAttr} rows="2" class="w-full border border-slate-300 rounded px-2.5 py-1.5"></textarea>
+                            </div>
+                        `;
+                    }
 
-                if (f.tag === "button") {
-                    return `
-                        <div class="md:col-span-2 pt-1">
-                            <button type="${f.type || "submit"}" ${nameAttr} class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-5 py-2.5 rounded-xl transition shadow">
-                                ${lbl || "Registrar Cita"}
-                            </button>
-                        </div>
-                    `;
-                }
+                    if (f.tag === "button") {
+                        return `
+                            <div class="pt-1">
+                                <button type="${f.type || "submit"}" ${nameAttr} class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-5 py-2.5 rounded-xl transition shadow">
+                                    ${lbl || "Registrar Cita"}
+                                </button>
+                            </div>
+                        `;
+                    }
 
-                return "";
+                    return "";
+                }).join("");
+
+                return `<div class="grid ${colsClass} gap-3">${innerHtml}</div>`;
             }).join("");
         }
 
@@ -1221,7 +1264,7 @@
 
             const fields = sessionState.formFields || [];
             const validTags = fields.filter((f) => ["input", "select", "textarea", "button"].includes(f.tag));
-            const validTypes = fields.filter((f) => f.tag !== "input" || ["date", "tel", "email", "radio"].includes(f.type));
+            const validTypes = fields.filter((f) => f.tag !== "input" || VALID_INPUT_TYPES.includes(f.type));
             const withAttrs = fields.filter((f) => (f.name || "").trim() && ((f.placeholder || "").trim() || f.tag === "select" || f.tag === "button"));
 
             let practicalPts = 0;
@@ -1315,7 +1358,8 @@
             pdf.setFont("helvetica", "normal");
             (data.formFields || []).forEach((f) => {
                 if (y > 270) { pdf.addPage(); y = 20; }
-                pdf.text(`- <${f.tag}${f.type ? ` type="${f.type}"` : ""}> name="${f.name}" placeholder="${f.placeholder}" required=${Boolean(f.required)}`, 22, y);
+                const posLabel = f.placement === "next_line" ? "Línea siguiente" : "Al costado";
+                pdf.text(`- <${f.tag}${f.type ? ` type="${f.type}"` : ""}> name="${f.name}" placeholder="${f.placeholder}" required=${Boolean(f.required)} [${posLabel}]`, 22, y);
                 y += 5;
             });
 
