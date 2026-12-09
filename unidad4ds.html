@@ -1,3 +1,4 @@
+¡Listo! Ahora al agregar un campo select en el constructor del formulario, su campo de opciones inicia vacío ("") con el marcador Ej. Medicina General, Pediatría, Cardiología, Traumatología para que sean los estudiantes quienes escriban las opciones.
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1194,7 +1195,7 @@
                 name: "",
                 placeholder: "",
                 required: false,
-                options: tag === "select" ? "Medicina General, Pediatría, Cardiología, Traumatología" : ""
+                options: ""
             });
             renderFieldBuilder();
             renderLiveFormPreview();
@@ -1311,7 +1312,7 @@
                             ${isSelect ? `
                                 <div class="sm:col-span-7">
                                     <label class="block text-[10px] font-bold text-slate-500 uppercase">Opciones del select (separadas por coma)</label>
-                                    <input type="text" value="${f.options || ""}" oninput="updateFormFieldProp('${f.id}', 'options', this.value)" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5">
+                                    <input type="text" value="${f.options || ""}" oninput="updateFormFieldProp('${f.id}', 'options', this.value)" placeholder="Ej. Medicina General, Pediatría, Cardiología, Traumatología" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5">
                                 </div>
                             ` : ""}
                         </div>
@@ -1735,3 +1736,4 @@
     </script>
 </body>
 </html>
+
