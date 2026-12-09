@@ -144,7 +144,7 @@
             <div class="text-center space-y-1">
                 <span class="bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold px-3 py-1 rounded-full uppercase">Acceso Docente</span>
                 <h2 class="text-xl font-bold pt-2 text-slate-900">Módulo del Profesor</h2>
-                <p class="text-xs text-slate-600">Ingrese la clave para ver en tiempo real, descargar PDFs, calificar práctica y administrar datos.</p>
+                <p class="text-xs text-slate-600">Ingrese la clave para ver en tiempo real, descargar PDFs, calificar teoría y práctica, y administrar datos.</p>
             </div>
 
             <div class="space-y-2">
@@ -167,9 +167,9 @@
         <section id="view-teacher-dashboard" class="hidden space-y-6">
             <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                 <div>
-                    <span class="bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase">👁️ Tiempo Real · PDFs y Calificación Práctica</span>
+                    <span class="bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase">👁️ Tiempo Real · Corrección Completa Docente</span>
                     <h2 class="text-xl font-bold text-slate-900 mt-1.5">Supervisión y Corrección — Taller N° 2 (15%)</h2>
-                    <p class="text-xs text-slate-600">La teoría se corrige automáticamente (15 pts); aquí evalúas la parte práctica (5 pts), descargas el PDF con corrección o eliminas datos de prueba.</p>
+                    <p class="text-xs text-slate-600">Califica manualmente tanto la parte teórica (0 - 15 pts) como la parte práctica (0 - 5 pts), descarga el PDF con corrección o elimina datos de prueba.</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <button type="button" onclick="loadTeacherGroupsList()" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">
@@ -188,7 +188,7 @@
                 <p class="text-slate-400 italic">Cargando grupos...</p>
             </div>
 
-            <!-- Detalle en vivo + Descarga de PDF + Calificación de Parte Práctica -->
+            <!-- Detalle en vivo + Descarga de PDF + Calificación Completa del Docente -->
             <div id="teacher-live-detail" class="hidden bg-white border border-slate-200 rounded-2xl p-6 shadow-xl space-y-6">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-slate-200 pb-4">
                     <div>
@@ -206,31 +206,35 @@
                     </div>
                 </div>
 
-                <!-- Calificación Manual Solo de la Parte Práctica (Máx 5 pts) -->
+                <!-- Calificación Manual de Teoría (Máx 15 pts) y Práctica (Máx 5 pts) -->
                 <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-4 space-y-3 text-xs">
-                    <h4 class="font-bold text-amber-950">Corrección de la Parte Práctica (0.00 - 5.00 pts) · Teoría Automática (Máx. 15.00 pts)</h4>
+                    <h4 class="font-bold text-amber-950">Corrección Docente — Parte Teórica (0.00 - 15.00 pts) y Parte Práctica (0.00 - 5.00 pts)</h4>
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-                        <div class="sm:col-span-3">
+                        <div class="sm:col-span-2">
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Nota Teoría (0 - 15):</label>
+                            <input type="number" id="teacher-theory-grade-input" min="0" max="15" step="0.25" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold text-slate-900">
+                        </div>
+                        <div class="sm:col-span-2">
                             <label class="block text-[11px] font-bold text-slate-700 mb-1">Nota Práctica (0 - 5):</label>
                             <input type="number" id="teacher-practical-grade-input" min="0" max="5" step="0.25" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold text-slate-900">
                         </div>
-                        <div class="sm:col-span-6">
-                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Observación de corrección práctica:</label>
-                            <input type="text" id="teacher-feedback-input" placeholder="Observaciones del ejercicio práctico..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900">
+                        <div class="sm:col-span-5">
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Observación general de corrección:</label>
+                            <input type="text" id="teacher-feedback-input" placeholder="Observaciones de teoría y práctica..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900">
                         </div>
                         <div class="sm:col-span-3">
-                            <button type="button" onclick="saveTeacherPracticalGrade()" class="w-full bg-blue-800 hover:bg-blue-900 text-white font-bold py-2 px-4 rounded-lg transition shadow">
-                                💾 Guardar Práctica
+                            <button type="button" onclick="saveTeacherFullGrade()" class="w-full bg-blue-800 hover:bg-blue-900 text-white font-bold py-2 px-4 rounded-lg transition shadow">
+                                💾 Guardar Calificación
                             </button>
                         </div>
                     </div>
-                    <p id="teacher-grade-saved-msg" class="text-emerald-700 font-semibold hidden">Calificación práctica guardada y total actualizado.</p>
+                    <p id="teacher-grade-saved-msg" class="text-emerald-700 font-semibold hidden">Calificaciones de teoría y práctica guardadas; total actualizado.</p>
                 </div>
 
                 <!-- Respuestas en tiempo real (Solo Lectura) -->
                 <fieldset disabled class="space-y-5 opacity-95 text-xs">
                     <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
-                        <h4 class="font-bold text-slate-900">Parte Teórica (Corregida Automáticamente · Máx. 15 Pts)</h4>
+                        <h4 class="font-bold text-slate-900">Parte Teórica (Evaluación Docente · Máx. 15 Pts)</h4>
                         <div id="t-live-theory" class="space-y-2"></div>
                     </div>
 
@@ -339,7 +343,7 @@
                 <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xl space-y-4">
                     <div class="border-b border-slate-200 pb-2">
                         <h3 class="text-base font-bold text-slate-900">III PARTE: DESARROLLO (Valor: 6 Puntos · Preg. 1 y 2: 2 pts c/u · Preg. 3 y 4: 1 pt c/u)</h3>
-                        <p class="text-xs text-slate-600 mt-1">Explique de forma concisa y fundamentada los siguientes aspectos teóricos (corrección automática).</p>
+                        <p class="text-xs text-slate-600 mt-1">Explique de forma concisa y fundamentada los siguientes aspectos teóricos (corrección a cargo del profesor).</p>
                     </div>
                     <div class="space-y-4 text-sm">
                         <div>
@@ -426,12 +430,12 @@
             </div>
         </section>
 
-        <!-- VISTA 3: RESUMEN FINAL Y PDF (SIN CORRECCIÓN DEL DOCENTE) -->
+        <!-- VISTA 3: RESUMEN FINAL Y PDF -->
         <section id="view-results" class="hidden bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-xl text-center space-y-5 max-w-2xl mx-auto">
             <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-3xl">✓</div>
             <h2 class="text-2xl font-bold text-slate-900">Evaluación Registrada (15%)</h2>
             <p class="text-sm text-slate-600">Grupo: <strong id="final-group-name"></strong> · Integrantes: <strong id="final-members-text"></strong></p>
-            <p class="text-sm text-slate-700">Parte Teórica (automática): <strong id="final-theory-score-text">0.00 / 15.00 pts</strong></p>
+            <p class="text-sm text-slate-700">Estado: <strong id="final-review-status-text">Enviada para corrección del profesor (Teoría 15 pts + Práctica 5 pts)</strong></p>
             <div class="flex flex-wrap justify-center gap-3 pt-2">
                 <button type="button" onclick="downloadStudentPDF()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-6 py-3 rounded-xl transition shadow text-sm">
                     📥 Descargar PDF del Grupo
@@ -775,7 +779,7 @@
                         ? '<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold text-[11px]">Finalizado</span>'
                         : '<span class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-bold text-[11px]">En proceso</span>';
 
-                    const tPts = Number(data.theoryScore ?? calculateTheoryScoreFromData(data.theory || {})).toFixed(2);
+                    const tPts = Number(data.theoryScore ?? 0).toFixed(2);
                     const pPts = Number(data.practicalScore ?? 0).toFixed(2);
                     const totPts = Number(data.score ?? (parseFloat(tPts) + parseFloat(pPts))).toFixed(2);
 
@@ -791,7 +795,7 @@
                                 <p class="text-slate-700 font-semibold">Teoría: ${tPts}/${THEORY_MAX_POINTS} · Práctica: ${pPts}/${PRACTICAL_MAX_POINTS} · Total: ${totPts}/${THEORY_MAX_POINTS + PRACTICAL_MAX_POINTS}</p>
                             </div>
                             <button type="button" onclick="watchTeacherGroupRealtime('${d.id}')" class="bg-blue-800 hover:bg-blue-900 text-white font-bold py-2 px-3 rounded-xl transition text-xs">
-                                👁️ Supervisar y Calificar Práctica
+                                👁️ Supervisar y Calificar
                             </button>
                         </div>
                     `;
@@ -848,7 +852,7 @@
         };
 
         function renderTeacherLiveDetail(data) {
-            const tPts = Number(data.theoryScore ?? calculateTheoryScoreFromData(data.theory || {}));
+            const tPts = Number(data.theoryScore ?? 0);
             const pPts = Number(data.practicalScore ?? 0);
             const totPts = tPts + pPts;
 
@@ -864,8 +868,12 @@
                 ? "text-[11px] font-semibold mt-1 text-emerald-700"
                 : "text-[11px] font-semibold mt-1 text-blue-700";
 
+            const tGradeInput = document.getElementById("teacher-theory-grade-input");
             const pGradeInput = document.getElementById("teacher-practical-grade-input");
             const feedbackInput = document.getElementById("teacher-feedback-input");
+            if (document.activeElement !== tGradeInput) {
+                tGradeInput.value = tPts;
+            }
             if (document.activeElement !== pGradeInput) {
                 pGradeInput.value = pPts;
             }
@@ -889,11 +897,12 @@
             document.getElementById("t-live-practical-code").textContent = buildFormHTMLCode(fields);
         }
 
-        window.saveTeacherPracticalGrade = async function() {
+        window.saveTeacherFullGrade = async function() {
             if (!selectedTeacherGroupData || !selectedTeacherGroupData.id || !window.firebaseAvailable || !window.db) return;
+            const rawT = parseFloat(document.getElementById("teacher-theory-grade-input").value);
             const rawP = parseFloat(document.getElementById("teacher-practical-grade-input").value);
+            const theoryPts = Math.max(0, Math.min(THEORY_MAX_POINTS, Number.isNaN(rawT) ? 0 : rawT));
             const practicalPts = Math.max(0, Math.min(PRACTICAL_MAX_POINTS, Number.isNaN(rawP) ? 0 : rawP));
-            const theoryPts = Number(selectedTeacherGroupData.theoryScore ?? calculateTheoryScoreFromData(selectedTeacherGroupData.theory || {}));
             const totalPts = Math.min(THEORY_MAX_POINTS + PRACTICAL_MAX_POINTS, theoryPts + practicalPts);
             const feedback = document.getElementById("teacher-feedback-input").value.trim();
 
@@ -1357,16 +1366,12 @@
         async function syncChangesToFirebase() {
             if (isApplyingRemote || !window.firebaseAvailable || !window.db || !groupDocId) return;
             sessionState.theory = collectTheoryData();
-            sessionState.theoryScore = calculateTheoryScoreFromData(sessionState.theory);
-            sessionState.score = Number(sessionState.theoryScore) + Number(sessionState.practicalScore || 0);
 
             try {
                 const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
                 await updateDoc(doc(window.db, COLLECTION_NAME, groupDocId), {
                     theory: sessionState.theory,
-                    formFields: sessionState.formFields,
-                    theoryScore: sessionState.theoryScore,
-                    score: sessionState.score
+                    formFields: sessionState.formFields
                 });
             } catch (e) {
                 console.error("Error sincronizando:", e);
@@ -1425,42 +1430,14 @@
             });
         }
 
-        function calculateTheoryScoreFromData(t) {
-            const p1 = t.p1 || {};
-            const p2 = t.p2 || {};
-            const p3 = t.p3 || {};
-            let pts = 0;
-
-            const p1Checks = [
-                (p1.p1_1 || "").toLowerCase().includes("captura"),
-                (p1.p1_2 || "").toLowerCase().includes("prototipo"),
-                (p1.p1_3 || "").toLowerCase().includes("intranet"),
-                (p1.p1_4 || "").toLowerCase().includes("formulario") || (p1.p1_4 || "").toLowerCase().includes("interfaz"),
-                (p1.p1_5 || "").toLowerCase().includes("wireframe")
-            ];
-            p1Checks.forEach((ok) => { if (ok) pts += 1; });
-
-            if (p2.p2_1 === "b") pts += 1;
-            if (p2.p2_2 === "c") pts += 1;
-            if (p2.p2_3 === "b") pts += 1;
-            if (p2.p2_4 === "a") pts += 1;
-
-            if ((p3.p3_1 || "").trim().length > 5) pts += 2;
-            if ((p3.p3_2 || "").trim().length > 5) pts += 2;
-            if ((p3.p3_3 || "").trim().length > 5) pts += 1;
-            if ((p3.p3_4 || "").trim().length > 5) pts += 1;
-
-            return Math.min(THEORY_MAX_POINTS, pts);
-        }
-
         window.finishEvaluation = async function(forcedByExit = false) {
             if (timerId) clearInterval(timerId);
             if (unsubscribeDoc) unsubscribeDoc();
 
             sessionState.theory = collectTheoryData();
-            sessionState.theoryScore = calculateTheoryScoreFromData(sessionState.theory);
+            sessionState.theoryScore = Number(sessionState.theoryScore || 0);
             sessionState.practicalScore = Number(sessionState.practicalScore || 0);
-            sessionState.score = Math.min(THEORY_MAX_POINTS + PRACTICAL_MAX_POINTS, Number(sessionState.theoryScore) + Number(sessionState.practicalScore));
+            sessionState.score = Math.min(THEORY_MAX_POINTS + PRACTICAL_MAX_POINTS, sessionState.theoryScore + sessionState.practicalScore);
             sessionState.status = "finalizado";
 
             const generatedPdf = buildPDFDocument(sessionState, true);
@@ -1492,8 +1469,7 @@
 
             document.getElementById("final-group-name").textContent = data.groupName || sessionState.groupName;
             document.getElementById("final-members-text").textContent = (data.members || sessionState.members || []).join(", ");
-            const tPts = Number(data.theoryScore ?? calculateTheoryScoreFromData(data.theory || {})).toFixed(2);
-            document.getElementById("final-theory-score-text").textContent = `${tPts} / ${THEORY_MAX_POINTS}.00 pts`;
+            document.getElementById("final-review-status-text").textContent = "Enviada para corrección del profesor (Teoría 15 pts + Práctica 5 pts)";
         }
 
         function drawBoldUnderlinedText(pdf, text, x, y, maxWidth = 170, lineHeight = 5) {
@@ -1535,11 +1511,11 @@
             y += 6;
 
             if (includeCorrection) {
-                const tPts = Number(data.theoryScore ?? calculateTheoryScoreFromData(data.theory || {})).toFixed(2);
+                const tPts = Number(data.theoryScore ?? 0).toFixed(2);
                 const pPts = Number(data.practicalScore ?? 0).toFixed(2);
                 const totPts = Number(data.score ?? (parseFloat(tPts) + parseFloat(pPts))).toFixed(2);
                 pdf.setFont("helvetica", "bold");
-                pdf.text(`Corrección — Teoría: ${tPts}/${THEORY_MAX_POINTS}.00 pts | Práctica: ${pPts}/${PRACTICAL_MAX_POINTS}.00 pts | Total: ${totPts}/${THEORY_MAX_POINTS + PRACTICAL_MAX_POINTS}.00 pts`, 20, y);
+                pdf.text(`Corrección Docente — Teoría: ${tPts}/${THEORY_MAX_POINTS}.00 pts | Práctica: ${pPts}/${PRACTICAL_MAX_POINTS}.00 pts | Total: ${totPts}/${THEORY_MAX_POINTS + PRACTICAL_MAX_POINTS}.00 pts`, 20, y);
                 y += 6;
                 pdf.setFont("helvetica", "normal");
                 if (data.teacherFeedback) {
@@ -1620,7 +1596,7 @@
                 y = drawBoldUnderlinedText(pdf, `Respuesta: ${ans || "(Sin respuesta)"}`, 26, y, 166, 4.8) + 3;
             });
 
-            // IV PARTE: EJERCICIO PRÁCTICO — VISTA DEL FORMULARIO + CÓDIGO DEL FORMULARIO
+            // IV PARTE: EJERCICIO PRÁCTICO — VISTA DEL FORMULARIO + CÓDIGO
             const fields = data.formFields || [];
 
             ensureSpace(16);
@@ -1639,57 +1615,89 @@
             const rows = groupFieldsIntoRows(fields);
             if (!rows.length) {
                 ensureSpace(10);
-                pdf.setDrawColor(180, 190, 205);
-                pdf.rect(22, y - 3.5, 168, 9);
-                pdf.setFont("helvetica", "normal");
-                pdf.setFontSize(9);
-                pdf.text("[Vista del formulario vacía — no se agregaron campos]", 25, y + 2);
-                y += 12;
+                pdf.setDrawColor(203, 213, 225);
+                pdf.setFillColor(248, 250, 252);
+                pdf.rect(22, y - 3.5, 168, 10, "FD");
+                pdf.setFont("helvetica", "italic");
+                pdf.setFontSize(8.8);
+                pdf.setTextColor(148, 163, 184);
+                pdf.text("El formulario aparecerá aquí a medida que el grupo agregue campos.", 25, y + 2);
+                pdf.setTextColor(15, 23, 42);
+                y += 13;
             } else {
-                rows.forEach((rowFields, rIdx) => {
-                    const colCount = rowFields.length;
-                    const cellW = 168 / colCount;
+                rows.forEach((rowFields) => {
+                    const colCount = Math.min(rowFields.length, 3);
+                    const gap = 3;
+                    const totalW = 168;
+                    const cellW = (totalW - gap * (colCount - 1)) / colCount;
 
-                    ensureSpace(18);
-                    pdf.setFont("helvetica", "bold");
-                    pdf.setFontSize(8.5);
-                    pdf.setTextColor(71, 85, 105);
-                    pdf.text(`Fila ${rIdx + 1}`, 22, y);
-                    pdf.setTextColor(15, 23, 42);
-                    y += 4.5;
-
-                    rowFields.forEach((f, cIdx) => {
-                        const xBox = 22 + cIdx * cellW;
-                        const wBox = cellW - (cIdx < colCount - 1 ? 2 : 0);
+                    const renderedCells = rowFields.slice(0, 3).map((f) => {
                         const lbl = f.label || f.name || f.tag;
-                        const reqMark = f.required ? " *" : "";
-
-                        pdf.setDrawColor(148, 163, 184);
-                        pdf.setFillColor(248, 250, 252);
-                        pdf.rect(xBox, y - 3, wBox, 13, "FD");
-
-                        pdf.setFont("helvetica", "bold");
-                        pdf.setFontSize(8.2);
-                        const headerTxt = pdf.splitTextToSize(`${lbl}${reqMark}`, wBox - 4);
-                        pdf.text(headerTxt[0] || "", xBox + 2, y + 1.2);
-
-                        pdf.setFont("helvetica", "normal");
-                        pdf.setFontSize(7.8);
-                        let controlDesc = "";
+                        const reqSuffix = f.required ? " *" : "";
+                        let controlText = "";
                         if (f.tag === "select") {
-                            controlDesc = `[select: ${f.options || "Opciones"}]`;
+                            const opts = (f.options || "").split(",").map((s) => s.trim()).filter(Boolean);
+                            controlText = `[ -- Seleccione -- | ${opts.join(", ")} ]`;
                         } else if (f.tag === "textarea") {
-                            controlDesc = `[textarea: ${f.placeholder || "Área de texto"}]`;
+                            controlText = `[Textarea] ${f.placeholder || ""}`;
                         } else if (f.tag === "button") {
-                            controlDesc = `[button (${f.type || "submit"}): ${lbl}]`;
+                            controlText = `[Botón ${f.type || "submit"}: ${lbl || "Registrar Cita"}]`;
+                        } else if (f.tag === "input" && f.type === "radio") {
+                            controlText = `(o) ${f.placeholder || "Opción"}`;
                         } else {
-                            controlDesc = `[input (${f.type || "text"}): ${f.placeholder || ""}]`;
+                            controlText = `[${f.type || "text"}] ${f.placeholder || ""}`;
                         }
-                        const ctrlLines = pdf.splitTextToSize(controlDesc, wBox - 4);
-                        pdf.text(ctrlLines[0] || "", xBox + 2, y + 6.5);
+                        const ctrlLines = pdf.splitTextToSize(controlText, cellW - 6);
+                        const boxH = Math.max(15, 9.5 + ctrlLines.length * 4);
+                        return { lbl, reqSuffix, ctrlLines, boxH };
                     });
 
-                    y += 16;
+                    const rowH = Math.max(...renderedCells.map((c) => c.boxH));
+                    ensureSpace(rowH + 5);
+
+                    renderedCells.forEach((cell, cIdx) => {
+                        const xBox = 22 + cIdx * (cellW + gap);
+
+                        if (rowFields[cIdx].tag === "button") {
+                            pdf.setFillColor(29, 78, 216);
+                            pdf.setDrawColor(29, 78, 216);
+                            pdf.roundedRect(xBox, y, Math.min(cellW, 55), 9, 2, 2, "FD");
+                            pdf.setFont("helvetica", "bold");
+                            pdf.setFontSize(8.5);
+                            pdf.setTextColor(255, 255, 255);
+                            pdf.text(cell.lbl || "Registrar Cita", xBox + 4, y + 5.8);
+                            pdf.setTextColor(15, 23, 42);
+                        } else {
+                            pdf.setFillColor(248, 250, 252);
+                            pdf.setDrawColor(203, 213, 225);
+                            pdf.roundedRect(xBox, y, cellW, rowH, 2, 2, "FD");
+
+                            pdf.setFont("helvetica", "bold");
+                            pdf.setFontSize(8.3);
+                            pdf.setTextColor(51, 65, 85);
+                            const lblShort = pdf.splitTextToSize(cell.lbl, cellW - 12)[0] || "";
+                            pdf.text(lblShort, xBox + 3, y + 5);
+
+                            if (cell.reqSuffix) {
+                                const wLbl = pdf.getTextWidth(lblShort);
+                                pdf.setTextColor(220, 38, 38);
+                                pdf.text("*", xBox + 3 + wLbl + 1, y + 5);
+                            }
+
+                            pdf.setFillColor(255, 255, 255);
+                            pdf.setDrawColor(203, 213, 225);
+                            const ctrlBoxH = Math.max(6.5, cell.ctrlLines.length * 4 + 2);
+                            pdf.roundedRect(xBox + 3, y + 7, cellW - 6, ctrlBoxH, 1.5, 1.5, "FD");
+
+                            pdf.setFont("helvetica", "normal");
+                            pdf.setFontSize(7.8);
+                            pdf.setTextColor(71, 85, 105);
+                            pdf.text(cell.ctrlLines, xBox + 4.5, y + 11.2);
+                            pdf.setTextColor(15, 23, 42);
+                        }
+                    });
+
+                    y += rowH + 3.5;
                 });
             }
 
@@ -1702,12 +1710,9 @@
             y += 6;
 
             const codeLines = buildFormHTMLCode(fields).split("\n");
-            const codeHeight = Math.min(90, Math.max(14, codeLines.length * 4.5 + 6));
-            pdf.setDrawColor(15, 23, 42);
-            pdf.setFillColor(15, 23, 42);
             pdf.setFont("courier", "normal");
             pdf.setFontSize(8.2);
-            pdf.setTextColor(110, 231, 183);
+            pdf.setTextColor(15, 118, 110);
 
             codeLines.forEach((cLine) => {
                 const wrappedCode = pdf.splitTextToSize(cLine, 164);
