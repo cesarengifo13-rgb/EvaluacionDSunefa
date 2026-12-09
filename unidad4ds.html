@@ -470,7 +470,6 @@
             attachTheoryListeners();
         });
 
-        // --- MÓDULO PROFESOR (CLAVE: t2ds2026) ---
         window.openTeacherLoginModal = function() {
             if (teacherAuthenticated) {
                 showTeacherDashboard();
@@ -647,7 +646,6 @@
             buildPDFDocument(selectedTeacherGroupData).save(fileName);
         };
 
-        // --- ACCESO Y LÓGICA DEL ESTUDIANTE ---
         window.switchEntryMode = function(mode) {
             const tabStart = document.getElementById("tab-start-group");
             const tabJoin = document.getElementById("tab-join-group");
@@ -1206,4 +1204,138 @@
                 (t.p1.p1_1 || "").toLowerCase().includes("captura"),
                 (t.p1.p1_2 || "").toLowerCase().includes("prototipo"),
                 (t.p1.p1_3 || "").toLowerCase().includes("intranet"),
-                (t.p1.p1
+                (t.p1.p1_4 || "").toLowerCase().includes("formulario") || (t.p1.p1_4 || "").toLowerCase().includes("interfaz"),
+                (t.p1.p1_5 || "").toLowerCase().includes("wireframe")
+            ];
+            p1Checks.forEach((ok) => { if (ok) pts += 1; });
+
+            if (t.p2.p2_1 === "b") pts += 1;
+            if (t.p2.p2_2 === "c") pts += 1;
+            if (t.p2.p2_3 === "b") pts += 1;
+            if (t.p2.p2_4 === "a") pts += 1;
+
+            if ((t.p3.p3_1 || "").trim().length > 15) pts += 2;
+            if ((t.p3.p3_2 || "").trim().length > 15) pts += 2;
+            if ((t.p3.p3_3 || "").trim().length > 10) pts += 1;
+            if ((t.p3.p3_4 || "").trim().length > 10) pts += 1;
+
+            const fields = sessionState.formFields || [];
+            const validTags = fields.filter((f) => ["input", "select", "textarea", "button"].includes(f.tag));
+            const validTypes = fields.filter((f) => f.tag !== "input" || ["date", "tel", "email", "radio"].includes(f.type));
+            const withAttrs = fields.filter((f) => (f.name || "").trim() && ((f.placeholder || "").trim() || f.tag === "select" || f.tag === "button"));
+
+            let practicalPts = 0;
+            if (fields.length > 0) {
+                practicalPts += Math.min(validTags.length / 6, 1) * 2;
+                practicalPts += Math.min(validTypes.length / fields.length, 1) * 1.5;
+                practicalPts += Math.min(withAttrs.length / fields.length, 1) * 1.5;
+            }
+            practicalPts = Math.round(practicalPts * 2) / 2;
+
+            return Math.min(15, pts + practicalPts);
+        }
+
+        window.finishEvaluation = async function() {
+            if (timerId) clearInterval(timerId);
+            if (unsubscribeDoc) unsubscribeDoc();
+
+            sessionState.theory = collectTheoryData();
+            sessionState.score = calculateScore();
+            sessionState.status = "finalizado";
+
+            const generatedPdf = buildPDFDocument(sessionState);
+            sessionState.pdfBase64 = generatedPdf.output("datauristring");
+
+            if (window.firebaseAvailable && window.db && groupDocId) {
+                const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+                await updateDoc(doc(window.db, COLLECTION_NAME, groupDocId), {
+                    theory: sessionState.theory,
+                    formFields: sessionState.formFields,
+                    score: sessionState.score,
+                    status: "finalizado",
+                    pdfBase64: sessionState.pdfBase64,
+                    finishedAt: new Date().toISOString()
+                });
+            }
+
+            showFinalResults(sessionState.score);
+        };
+
+        function showFinalResults(score) {
+            document.getElementById("view-exam").classList.add("hidden");
+            document.getElementById("header-timer-container").classList.add("hidden");
+            document.getElementById("view-results").classList.remove("hidden");
+
+            document.getElementById("final-group-name").textContent = sessionState.groupName;
+            document.getElementById("final-members-text").textContent = (sessionState.members || []).join(", ");
+            document.getElementById("final-score-text").textContent = `${Number(score).toFixed(2)} / 15.00 pts`;
+        }
+
+        function buildPDFDocument(data) {
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF();
+            let y = 20;
+
+            pdf.setFont("helvetica", "bold");
+            pdf.setFontSize(13);
+            pdf.text("UNEFA - DISEÑO DE SISTEMAS (TALLER N° 2)", 20, y);
+            y += 8;
+
+            pdf.setFont("helvetica", "normal");
+            pdf.setFontSize(10);
+            pdf.text(`Grupo: ${data.groupName} | Calificación: ${Number(data.score || 0).toFixed(2)} / 15.00 pts`, 20, y);
+            y += 6;
+            pdf.text(`Integrantes: ${(data.members || []).join(", ")}`, 20, y);
+            y += 6;
+            if (data.teacherFeedback) {
+                const fbLines = pdf.splitTextToSize(`Observación docente: ${data.teacherFeedback}`, 170);
+                pdf.text(fbLines, 20, y);
+                y += fbLines.length * 5 + 3;
+            }
+            y += 4;
+
+            pdf.setFont("helvetica", "bold");
+            pdf.text("PARTE TEÓRICA", 20, y);
+            y += 6;
+            pdf.setFont("helvetica", "normal");
+            ["p1", "p2", "p3"].forEach((sec) => {
+                Object.entries((data.theory && data.theory[sec]) || {}).forEach(([k, v]) => {
+                    if (y > 270) { pdf.addPage(); y = 20; }
+                    const lines = pdf.splitTextToSize(`${k}: ${v || "(Sin respuesta)"}`, 170);
+                    pdf.text(lines, 22, y);
+                    y += lines.length * 5 + 2;
+                });
+            });
+
+            y += 6;
+            if (y > 260) { pdf.addPage(); y = 20; }
+            pdf.setFont("helvetica", "bold");
+            pdf.text("EJERCICIO PRÁCTICO - CAMPOS DEL FORMULARIO WEB", 20, y);
+            y += 6;
+            pdf.setFont("helvetica", "normal");
+            (data.formFields || []).forEach((f) => {
+                if (y > 270) { pdf.addPage(); y = 20; }
+                pdf.text(`- <${f.tag}${f.type ? ` type="${f.type}"` : ""}> name="${f.name}" placeholder="${f.placeholder}" required=${Boolean(f.required)}`, 22, y);
+                y += 5;
+            });
+
+            return pdf;
+        }
+
+        window.downloadFinalPDF = function() {
+            const safeName = (sessionState.groupName || "Grupo").replace(/\s+/g, "_");
+            const fileName = `Taller2_${safeName}.pdf`;
+            if (sessionState.pdfBase64 && sessionState.pdfBase64.startsWith("data:application/pdf")) {
+                const link = document.createElement("a");
+                link.href = sessionState.pdfBase64;
+                link.download = fileName;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                return;
+            }
+            buildPDFDocument(sessionState).save(fileName);
+        };
+    </script>
+</body>
+</html>
