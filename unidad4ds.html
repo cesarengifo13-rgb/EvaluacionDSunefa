@@ -1,4 +1,4 @@
-¡Listo! Ahora al agregar un campo select en el constructor del formulario, su campo de opciones inicia vacío ("") con el marcador Ej. Medicina General, Pediatría, Cardiología, Traumatología para que sean los estudiantes quienes escriban las opciones.
+¡
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1473,6 +1473,92 @@
             document.getElementById("final-review-status-text").textContent = "Enviada para corrección del profesor (Teoría 15 pts + Práctica 5 pts)";
         }
 
+        function drawInlineBlankAnswerInQuestion(pdf, questionText, answerText, x, y, maxWidth = 170, lineHeight = 4.8) {
+            const blankMatch = questionText.match(/_{5,}/);
+            const ansDisplay = (answerText || "").trim() || "(Sin respuesta)";
+            pdf.setDrawColor(15, 23, 42);
+
+            if (!blankMatch) {
+                pdf.setFont("helvetica", "normal");
+                const lines = pdf.splitTextToSize(questionText, maxWidth);
+                pdf.text(lines, x, y);
+                let curY = y + lines.length * lineHeight;
+                pdf.setFont("helvetica", "bold");
+                const ansLines = pdf.splitTextToSize(ansDisplay, maxWidth);
+                ansLines.forEach((aLine) => {
+                    pdf.text(aLine, x, curY);
+                    const w = Math.min(maxWidth, pdf.getTextWidth(aLine));
+                    pdf.line(x, curY + 1.1, x + w, curY + 1.1);
+                    curY += lineHeight;
+                });
+                pdf.setFont("helvetica", "normal");
+                return curY;
+            }
+
+            const idx = blankMatch.index;
+            const beforeBlank = questionText.slice(0, idx);
+            const afterBlank = questionText.slice(idx + blankMatch[0].length);
+
+            const tokens = [];
+            const splitTokens = (str, isBoldUnderlined) => {
+                const parts = str.split(/(\s+)/);
+                parts.forEach((p) => {
+                    if (!p) return;
+                    if (/^\s+$/.test(p)) {
+                        tokens.push({ text: " ", isSpace: true, boldUnderline: false });
+                    } else {
+                        tokens.push({ text: p, isSpace: false, boldUnderline: isBoldUnderlined });
+                    }
+                });
+            };
+
+            splitTokens(beforeBlank, false);
+            splitTokens(ansDisplay, true);
+            splitTokens(afterBlank, false);
+
+            const lines = [];
+            let currentLine = [];
+            let currentW = 0;
+
+            const measureToken = (tok) => {
+                pdf.setFont("helvetica", tok.boldUnderline ? "bold" : "normal");
+                return pdf.getTextWidth(tok.text);
+            };
+
+            tokens.forEach((tok) => {
+                const w = measureToken(tok);
+                if (tok.isSpace && currentLine.length === 0) return;
+                if (currentW + w > maxWidth && currentLine.length > 0) {
+                    lines.push(currentLine);
+                    currentLine = tok.isSpace ? [] : [{ ...tok, w }];
+                    currentW = tok.isSpace ? 0 : w;
+                } else {
+                    currentLine.push({ ...tok, w });
+                    currentW += w;
+                }
+            });
+            if (currentLine.length > 0) {
+                lines.push(currentLine);
+            }
+
+            let curY = y;
+            lines.forEach((lineTokens) => {
+                let curX = x;
+                lineTokens.forEach((tok) => {
+                    pdf.setFont("helvetica", tok.boldUnderline ? "bold" : "normal");
+                    pdf.text(tok.text, curX, curY);
+                    if (tok.boldUnderline && !tok.isSpace && tok.text.trim().length > 0) {
+                        pdf.line(curX, curY + 1.1, curX + tok.w, curY + 1.1);
+                    }
+                    curX += tok.w;
+                });
+                curY += lineHeight;
+            });
+
+            pdf.setFont("helvetica", "normal");
+            return curY;
+        }
+
         function drawBoldUnderlinedText(pdf, text, x, y, maxWidth = 170, lineHeight = 5) {
             pdf.setFont("helvetica", "bold");
             const lines = pdf.splitTextToSize(text || "(Sin respuesta)", maxWidth);
@@ -1529,7 +1615,7 @@
 
             const t = data.theory || {};
 
-            // I PARTE: COMPLETACIÓN
+            // I PARTE: COMPLETACIÓN (respuesta insertada dentro de la misma pregunta, en negrita y subrayada)
             ensureSpace(14);
             pdf.setFont("helvetica", "bold");
             pdf.setFontSize(11);
@@ -1540,19 +1626,12 @@
             ["p1_1", "p1_2", "p1_3", "p1_4", "p1_5"].forEach((key) => {
                 const qText = THEORY_QUESTIONS_META[key] || key;
                 const ans = ((t.p1 && t.p1[key]) || "").trim();
-                const replaced = qText.replace(/_{5,}/, "");
 
                 ensureSpace(14);
-                pdf.setFont("helvetica", "normal");
-                const qLines = pdf.splitTextToSize(replaced, 170);
-                pdf.text(qLines, 22, y);
-                y += qLines.length * 4.8;
-
-                ensureSpace(7);
-                y = drawBoldUnderlinedText(pdf, `Respuesta: ${ans || "(Sin respuesta)"}`, 26, y, 166, 4.8) + 2.5;
+                y = drawInlineBlankAnswerInQuestion(pdf, qText, ans, 22, y, 170, 4.8) + 3.5;
             });
 
-            // II PARTE: SELECCIÓN SIMPLE
+            // II PARTE: SELECCIÓN SIMPLE (respuesta seleccionada en negrita y subrayada dentro de la pregunta)
             ensureSpace(14);
             pdf.setFont("helvetica", "bold");
             pdf.setFontSize(11);
@@ -1565,14 +1644,14 @@
                 const selVal = (t.p2 && t.p2[key]) || "";
                 const selLabel = selVal ? (P2_OPTION_LABELS[key]?.[selVal] || selVal) : "(Sin marcar)";
 
-                ensureSpace(12);
+                ensureSpace(14);
                 pdf.setFont("helvetica", "normal");
                 const qLines = pdf.splitTextToSize(qText, 170);
                 pdf.text(qLines, 22, y);
                 y += qLines.length * 4.8;
 
-                ensureSpace(8);
-                y = drawBoldUnderlinedText(pdf, `Seleccionada: ${selLabel}`, 26, y, 166, 4.8) + 2.5;
+                ensureSpace(7);
+                y = drawBoldUnderlinedText(pdf, selLabel, 26, y, 166, 4.8) + 3;
             });
 
             // III PARTE: DESARROLLO
