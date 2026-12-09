@@ -3,17 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UNEFA - Evaluación Unidad 4: Entradas, Salidas y Prototipos</title>
-    <!-- Tailwind CSS -->
+    <title>UNEFA - Diseño de Sistemas (Taller N° 2)</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- jsPDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <!-- Firebase SDKs oficiales -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, collection, addDoc, getDocs, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-        import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js";
-        import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics.js";
+        import { getFirestore, collection, addDoc, getDocs, doc, getDoc, updateDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyCQzRYL2PhgAFtcZlgsX69ooVmcuP-7bqM",
@@ -27,1351 +22,1188 @@
 
         const app = initializeApp(firebaseConfig);
         window.db = getFirestore(app);
-        window.storage = getStorage(app);
-        window.analytics = getAnalytics(app);
-        window.firestoreApi = { collection, addDoc, getDocs, doc, getDoc, setDoc, updateDoc, onSnapshot };
-        window.storageApi = { ref, uploadBytes, getDownloadURL };
         window.firebaseAvailable = true;
-        window.dispatchEvent(new Event("firebase-ready"));
     </script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
         body { font-family: 'Inter', sans-serif; }
-        @media print {
-            .no-print { display: none !important; }
-            body { background: white !important; }
-        }
     </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col justify-between">
 
-    <!-- Header Institucional -->
-    <header class="no-print bg-blue-900 border-b border-blue-800 py-3.5 px-6 shadow-md text-white">
-        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-3">
+    <!-- Encabezado Institucional -->
+    <header class="bg-blue-900 border-b border-blue-800 py-4 px-6 shadow-md text-white">
+        <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
             <div class="flex items-center gap-3">
-                <div class="bg-white text-blue-900 font-extrabold p-2.5 rounded-xl text-lg tracking-wider shadow">UNEFA</div>
+                <div class="bg-white text-blue-900 font-bold p-2.5 rounded-xl text-xl tracking-wider shadow">UNEFA</div>
                 <div>
-                    <h1 class="text-sm md:text-base font-bold">Diseño de Sistemas - Evaluación Unidad 4 (20 Puntos)</h1>
-                    <p class="text-xs text-blue-200">Núcleo Guárico Sede Tucupido | Prof. Cesar E. Rengifo S.</p>
+                    <h1 class="text-base md:text-lg font-bold">Diseño de Sistemas - Taller N° 2 (10% · 15 Pts)</h1>
+                    <p class="text-xs text-blue-200">Núcleo Guárico Sede Tucupido | Semestre 6 · Sección 06S-2633 | Prof. Cesar E. Rengifo S.</p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-3">
-                <div id="header-timer-container" class="hidden flex items-center gap-4 bg-blue-950 border border-blue-700 px-4 py-1.5 rounded-xl shadow-inner text-white">
+            <div class="flex flex-wrap items-center gap-3">
+                <button type="button" onclick="openTeacherLoginModal()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs px-3.5 py-2 rounded-xl transition shadow">
+                    🔐 Módulo Profesor
+                </button>
+
+                <div id="header-timer-container" class="hidden items-center gap-4 bg-blue-950 border border-blue-700 px-4 py-2 rounded-xl text-white">
+                    <div class="text-left hidden sm:block">
+                        <p class="text-[11px] text-blue-300 font-semibold" id="header-group-label"></p>
+                        <p class="text-[11px] text-slate-300" id="header-members-label"></p>
+                    </div>
                     <div class="text-right">
-                        <p class="text-[10px] text-blue-300 uppercase tracking-wider font-semibold">Tiempo Restante (Grupo)</p>
-                        <p id="timer-display" class="text-lg font-mono font-bold text-amber-400">01:30:00</p>
+                        <p class="text-[10px] text-blue-300 uppercase tracking-wider font-semibold">Tiempo Restante</p>
+                        <p id="timer-display" class="text-xl font-mono font-bold text-amber-400">01:30:00</p>
                     </div>
                 </div>
-
-                <button type="button" onclick="openTeacherLogin()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-3.5 py-2.5 rounded-xl shadow transition cursor-pointer">
-                    👨‍🏫 Módulo Docente
-                </button>
             </div>
         </div>
     </header>
 
-    <!-- Contenido Principal -->
-    <main class="max-w-7xl w-full mx-auto p-4 md:p-6 my-auto flex-grow">
+    <main class="max-w-5xl w-full mx-auto p-4 md:p-6 my-auto flex-grow">
 
-        <!-- VISTA 1: ACCESO COLABORATIVO (MÁXIMO 3 ESTUDIANTES POR GRUPO) -->
-        <section id="view-setup" class="max-w-3xl mx-auto bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-xl space-y-6">
-            <div class="text-center">
-                <span class="bg-blue-100 text-blue-800 border border-blue-300 text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-widest">
-                    Evaluación Colaborativa en Tiempo Real • Máx. 3 Integrantes
-                </span>
-                <h2 class="text-2xl font-bold mt-3 text-slate-900">Unidad 4: Diseño de Entradas, Salidas y Prototipos</h2>
-                <p class="text-sm text-slate-600 mt-1">Cree un grupo nuevo o únase a un grupo activo (hasta 3 estudiantes por equipo desde distintos dispositivos).</p>
+        <!-- VISTA 1: ACCESO POR GRUPO -->
+        <section id="view-setup" class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-xl space-y-6 max-w-2xl mx-auto">
+            <div class="text-center space-y-1">
+                <span class="bg-blue-100 text-blue-800 border border-blue-300 text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-widest">Evaluación Grupal en Tiempo Real</span>
+                <h2 class="text-2xl font-bold pt-2 text-slate-900">Acceso al Taller N° 2</h2>
+                <p class="text-xs text-slate-600">Tiempo: 90 minutos · Valor: 15 puntos (10%)</p>
             </div>
 
-            <!-- Selector de Modo: Crear o Unirse -->
             <div class="flex rounded-xl bg-slate-100 p-1 border border-slate-200">
-                <button type="button" id="tab-create" onclick="switchSetupMode('create')" class="flex-1 py-2.5 text-xs font-bold rounded-lg transition bg-blue-700 text-white shadow cursor-pointer">
-                    1. Crear Nuevo Grupo (Líder)
+                <button type="button" id="tab-start-group" onclick="switchEntryMode('start')" class="flex-1 py-2.5 text-xs font-bold rounded-lg transition bg-blue-700 text-white shadow">
+                    1. Primer Integrante (Asignar Nombre de Grupo)
                 </button>
-                <button type="button" id="tab-join" onclick="switchSetupMode('join'); loadExistingGroups();" class="flex-1 py-2.5 text-xs font-bold rounded-lg transition text-slate-600 hover:text-slate-900 cursor-pointer">
-                    2. Unirse a Grupo Existente (Máx. 3)
+                <button type="button" id="tab-join-group" onclick="switchEntryMode('join')" class="flex-1 py-2.5 text-xs font-bold rounded-lg transition text-slate-600 hover:text-slate-900">
+                    2. Unirse a Grupo Iniciado
                 </button>
             </div>
 
-            <!-- MODO 1: CREAR GRUPO -->
-            <div id="mode-create-container" class="space-y-4">
+            <!-- MODO 1: PRIMER INTEGRANTE CREA EL GRUPO -->
+            <div id="entry-start-box" class="space-y-4">
                 <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-2">
-                    <label class="block text-slate-700 font-semibold text-xs">Código o Nombre del Grupo:</label>
-                    <input type="text" id="create-group-code" placeholder="Ej. Grupo_U4_01" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900 text-xs focus:ring-2 focus:ring-blue-500 outline-none">
-                </div>
-
-                <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-2">
-                    <label class="block text-slate-700 font-semibold text-xs">Seleccione su nombre de la nómina (Integrante 1 / Líder):</label>
-                    <select id="create-student-select" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900 text-xs focus:ring-2 focus:ring-blue-500 outline-none">
-                        <option value="">-- Seleccione su nombre --</option>
+                    <label class="block text-xs font-bold text-slate-700">1. Seleccione su grupo asignado:</label>
+                    <select id="start-group-select" onchange="populateStartMembers()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">-- Seleccione su grupo --</option>
+                        <option value="g1">Grupo 1: Víctor Mota, Eduardo Sifontes, Reymari Jiménez</option>
+                        <option value="g2">Grupo 2: Juan Ojeda, Estefani Itriago</option>
+                        <option value="g3">Grupo 3: Jorvis Mota, Yean Hernández</option>
                     </select>
                 </div>
 
-                <div class="pt-2 text-center">
-                    <button type="button" onclick="createGroup()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-8 py-3.5 rounded-xl transition shadow-lg w-full md:w-auto text-sm tracking-wide cursor-pointer">
+                <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-2">
+                    <label class="block text-xs font-bold text-slate-700">2. Seleccione su nombre (Primer integrante en ingresar):</label>
+                    <select id="start-member-select" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">-- Primero elija un grupo --</option>
+                    </select>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-2">
+                    <label class="block text-xs font-bold text-slate-700">3. Asigne un nombre para su grupo:</label>
+                    <input type="text" id="custom-group-name" placeholder="Ej. Equipo_Clinica_01" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div class="text-center pt-2">
+                    <button type="button" onclick="createNewGroupSession()" class="w-full sm:w-auto bg-blue-700 hover:bg-blue-800 text-white font-bold px-8 py-3.5 rounded-xl transition shadow-lg text-sm">
                         Crear Grupo e Iniciar Evaluación
                     </button>
                 </div>
             </div>
 
-            <!-- MODO 2: UNIRSE A GRUPO -->
-            <div id="mode-join-container" class="hidden space-y-4">
+            <!-- MODO 2: DEMÁS INTEGRANTES SE UNEN DESDE OTRO DISPOSITIVO -->
+            <div id="entry-join-box" class="hidden space-y-4">
                 <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-2">
                     <div class="flex justify-between items-center">
-                        <label class="block text-slate-700 font-semibold text-xs">Seleccione el Grupo existente (Cupo máx. 3 estudiantes):</label>
-                        <button type="button" onclick="loadExistingGroups()" class="text-xs text-blue-600 hover:underline font-semibold cursor-pointer">🔄 Actualizar Lista</button>
+                        <label class="block text-xs font-bold text-slate-700">1. Seleccione el grupo ya iniciado:</label>
+                        <button type="button" onclick="refreshStartedGroups()" class="text-xs text-blue-700 hover:underline font-semibold">🔄 Actualizar</button>
                     </div>
-                    <select id="select-existing-group" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900 text-xs focus:ring-2 focus:ring-blue-500 outline-none">
-                        <option value="">-- Cargando grupos creados... --</option>
+                    <select id="join-started-group-select" onchange="populateJoinMembers()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="">-- Seleccione un grupo iniciado --</option>
                     </select>
                 </div>
 
                 <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-2">
-                    <label class="block text-slate-700 font-semibold text-xs">Seleccione su nombre de la nómina:</label>
-                    <select id="join-student-select" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900 text-xs focus:ring-2 focus:ring-blue-500 outline-none">
-                        <option value="">-- Seleccione su nombre --</option>
+                    <label class="block text-xs font-bold text-slate-700">2. Seleccione su nombre de la lista desplegable:</label>
+                    <select id="join-member-select" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="">-- Primero seleccione un grupo --</option>
                     </select>
                 </div>
 
-                <div class="pt-2 text-center">
-                    <button type="button" onclick="joinGroup()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-8 py-3.5 rounded-xl transition shadow-lg w-full md:w-auto text-sm tracking-wide cursor-pointer">
-                        Unirse al Grupo e Iniciar Evaluación
+                <div class="text-center pt-2">
+                    <button type="button" onclick="joinStartedGroupSession()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-8 py-3.5 rounded-xl transition shadow-lg text-sm">
+                        Ingresar al Grupo
                     </button>
                 </div>
             </div>
         </section>
 
-        <!-- VISTA 2: EVALUACIÓN EN CURSO (3 PESTAÑAS COLABORATIVAS) -->
-        <section id="view-exam" class="hidden space-y-5">
-
-            <!-- Barra de Estado del Grupo y Seguridad Anti-Abandono -->
-            <div class="bg-white border border-slate-200 p-4 rounded-2xl shadow-sm space-y-3">
-                <div class="flex flex-wrap justify-between items-center gap-3 text-xs">
-                    <div class="flex flex-wrap items-center gap-4">
-                        <div>
-                            <span class="text-slate-500">Grupo:</span>
-                            <strong id="active-group-label" class="font-mono text-blue-900 ml-1">---</strong>
-                        </div>
-                        <div>
-                            <span class="text-slate-500">Integrantes (<span id="active-members-count">0</span>/3):</span>
-                            <strong id="active-members-label" class="text-slate-800 ml-1">---</strong>
-                        </div>
-                    </div>
-                    <span id="tab-warnings" class="font-bold bg-amber-100 border border-amber-300 px-3 py-1 rounded-lg text-xs text-amber-900">
-                        Advertencias Grupo: 0/2
-                    </span>
-                </div>
-
-                <div class="bg-amber-50 border border-amber-200 px-3.5 py-2 rounded-xl text-amber-900 text-xs flex flex-col sm:flex-row justify-between items-center gap-2">
-                    <span>⚠️ <strong>Control de Seguridad:</strong> Si los integrantes salen o cambian de pantalla más de 2 veces en total, la evaluación se cerrará automáticamente para todo el equipo indicando al infractor.</span>
-                    <span id="last-warning-by" class="font-semibold text-[11px] text-red-700"></span>
-                </div>
+        <!-- LOGIN DEL MÓDULO PROFESOR -->
+        <section id="view-teacher-login" class="hidden bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-xl space-y-5 max-w-md mx-auto">
+            <div class="text-center space-y-1">
+                <span class="bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold px-3 py-1 rounded-full uppercase">Acceso Docente</span>
+                <h2 class="text-xl font-bold pt-2 text-slate-900">Módulo del Profesor</h2>
+                <p class="text-xs text-slate-600">Ingrese la clave para ver en tiempo real, descargar PDFs de entrega y calificar.</p>
             </div>
 
-            <!-- NAVEGACIÓN DE 3 PESTAÑAS DE LA EVALUACIÓN -->
-            <div class="bg-white border border-slate-200 p-1.5 rounded-2xl shadow-sm grid grid-cols-1 md:grid-cols-3 gap-1.5">
-                <button type="button" id="exam-tab-btn-teoria" onclick="switchExamTab('teoria')" class="py-3 px-4 rounded-xl text-xs font-extrabold transition bg-blue-900 text-white shadow cursor-pointer text-left md:text-center">
-                    📘 1. Parte Teórica (10 Pts)
+            <div class="space-y-2">
+                <label class="block text-xs font-bold text-slate-700">Clave del Profesor:</label>
+                <input type="password" id="teacher-password-input" onkeydown="if(event.key==='Enter') verifyTeacherPassword()" placeholder="Ingrese su clave..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+                <p id="teacher-login-error" class="text-xs text-red-600 font-semibold hidden">Clave incorrecta. Intente nuevamente.</p>
+            </div>
+
+            <div class="flex gap-2 pt-1">
+                <button type="button" onclick="verifyTeacherPassword()" class="flex-1 bg-blue-800 hover:bg-blue-900 text-white font-bold py-2.5 rounded-xl transition text-xs">
+                    Entrar al Módulo
                 </button>
-                <button type="button" id="exam-tab-btn-citas" onclick="switchExamTab('citas')" class="py-3 px-4 rounded-xl text-xs font-extrabold transition text-slate-600 hover:bg-slate-100 cursor-pointer text-left md:text-center">
-                    🏥 2. Prototipo: Citas Médicas (5 Pts)
-                </button>
-                <button type="button" id="exam-tab-btn-biblioteca" onclick="switchExamTab('biblioteca')" class="py-3 px-4 rounded-xl text-xs font-extrabold transition text-slate-600 hover:bg-slate-100 cursor-pointer text-left md:text-center">
-                    📚 3. Prototipo: Préstamos Biblioteca (5 Pts)
-                </button>
-            </div>
-
-            <!-- =============================================================== -->
-            <!-- PESTAÑA 1: PARTE TEÓRICA (10 PUNTOS)                            -->
-            <!-- =============================================================== -->
-            <div id="exam-panel-teoria" class="space-y-6">
-                <!-- I PARTE: COMPLETACIÓN -->
-                <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-md space-y-4">
-                    <div class="border-b border-slate-200 pb-2">
-                        <h3 class="text-base font-bold text-slate-900">I PARTE: COMPLETACIÓN (Valor: 4 Puntos — 1 punto c/u)</h3>
-                        <p class="text-xs text-slate-600 mt-1">Complete cada proposición con el término técnico correspondiente de la Unidad 4.</p>
-                    </div>
-                    <div class="space-y-4 pt-1">
-                        <div>
-                            <label class="block text-sm text-slate-700 mb-1.5 font-medium">1. El proceso de obtención o recolección inicial de los datos directamente desde su origen o fuente (código QR, sensor o documento físico) se denomina _________________________.</label>
-                            <input type="text" data-key="t_comp_1" class="sync-field w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-sm text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Escriba la respuesta...">
-                        </div>
-                        <div>
-                            <label class="block text-sm text-slate-700 mb-1.5 font-medium">2. Un _________________________ es una representación preliminar (de baja o alta fidelidad) de las pantallas, entradas y salidas de un sistema antes de programar.</label>
-                            <input type="text" data-key="t_comp_2" class="sync-field w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-sm text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Escriba la respuesta...">
-                        </div>
-                        <div>
-                            <label class="block text-sm text-slate-700 mb-1.5 font-medium">3. Una red privada de una organización orientada a usuarios internos, que requiere autenticación y prioriza la productividad operativa, se conoce como _________________________.</label>
-                            <input type="text" data-key="t_comp_3" class="sync-field w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-sm text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Escriba la respuesta...">
-                        </div>
-                        <div>
-                            <label class="block text-sm text-slate-700 mb-1.5 font-medium">4. El diseño de _________________________ web debe incluir etiquetas visibles, agrupación lógica y validaciones claras para evitar errores de digitación.</label>
-                            <input type="text" data-key="t_comp_4" class="sync-field w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-sm text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Escriba la respuesta...">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- II PARTE: SELECCIÓN SIMPLE -->
-                <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-md space-y-4">
-                    <div class="border-b border-slate-200 pb-2">
-                        <h3 class="text-base font-bold text-slate-900">II PARTE: SELECCIÓN SIMPLE (Valor: 2 Puntos — 1 punto c/u)</h3>
-                        <p class="text-xs text-slate-600 mt-1">Seleccione la única alternativa correcta en cada caso.</p>
-                    </div>
-                    <div class="space-y-4 pt-1">
-                        <div class="space-y-2">
-                            <p class="text-sm font-medium text-slate-800">1. ¿Cuál es la diferencia fundamental entre la captura de datos y el ingreso de datos?</p>
-                            <div class="space-y-1.5 pl-2">
-                                <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer"><input type="radio" name="t_sel_1" value="a" class="sync-radio"> a) La captura se realiza exclusivamente en almacenes OLAP y el ingreso en hojas de cálculo.</label>
-                                <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer"><input type="radio" name="t_sel_1" value="b" class="sync-radio"> b) La captura recoge el dato en su fuente de origen, mientras que el ingreso lo carga, valida y almacena dentro del sistema.</label>
-                                <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer"><input type="radio" name="t_sel_1" value="c" class="sync-radio"> c) La captura solo aplica a sitios públicos de Internet y el ingreso a documentos impresos.</label>
-                                <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer"><input type="radio" name="t_sel_1" value="d" class="sync-radio"> d) No existe diferencia; ambos procesos ocurren únicamente al imprimir un reporte.</label>
-                            </div>
-                        </div>
-
-                        <div class="space-y-2 pt-3 border-t border-slate-200">
-                            <p class="text-sm font-medium text-slate-800">2. Al diseñar una salida impresa o exportación a PDF a partir de una pantalla web, ¿qué criterio técnico debe aplicarse?</p>
-                            <div class="space-y-1.5 pl-2">
-                                <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer"><input type="radio" name="t_sel_2" value="a" class="sync-radio"> a) Mantener visibles todos los botones de acción y barras de navegación en el papel.</label>
-                                <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer"><input type="radio" name="t_sel_2" value="b" class="sync-radio"> b) Usar fondos oscuros y tipografía diminuta para ahorrar hojas.</label>
-                                <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer"><input type="radio" name="t_sel_2" value="c" class="sync-radio"> c) Ocultar controles interactivos innecesarios, cuidar márgenes y saltos de página, e incluir datos de identificación y fecha.</label>
-                                <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer"><input type="radio" name="t_sel_2" value="d" class="sync-radio"> d) Eliminar encabezados y nombres de participantes para reducir el archivo.</label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- III PARTE: DESARROLLO TEÓRICO -->
-                <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-md space-y-4">
-                    <div class="border-b border-slate-200 pb-2">
-                        <h3 class="text-base font-bold text-slate-900">III PARTE: DESARROLLO TEÓRICO (Valor: 4 Puntos — 2 puntos c/u)</h3>
-                        <p class="text-xs text-slate-600 mt-1">Responda de forma clara y fundamentada según la guía teórica de la Unidad 4.</p>
-                    </div>
-                    <div class="space-y-4 pt-1">
-                        <div>
-                            <label class="block text-sm text-slate-700 mb-1.5 font-medium">1. Explique dos (2) diferencias clave entre una página de Intranet y un sitio web público de Internet (audiencia, objetivos y seguridad).</label>
-                            <textarea data-key="t_des_1" rows="3" class="sync-field w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-sm text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Redacte su respuesta..."></textarea>
-                        </div>
-                        <div>
-                            <label class="block text-sm text-slate-700 mb-1.5 font-medium">2. ¿Qué función cumplen los prototipos de baja fidelidad (wireframes) frente a los prototipos de alta fidelidad durante el diseño de entradas y salidas?</label>
-                            <textarea data-key="t_des_2" rows="3" class="sync-field w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-sm text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Redacte su respuesta..."></textarea>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- =============================================================== -->
-            <!-- PESTAÑA 2: CONSTRUCTOR VISUAL — SISTEMA DE CITAS MÉDICAS (5 PTS) -->
-            <!-- =============================================================== -->
-            <div id="exam-panel-citas" class="hidden space-y-4">
-                <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
-                    <div>
-                        <h3 class="text-sm font-extrabold text-blue-950">Ejercicio Práctico 1: Constructor Visual — Sistema de Citas Médicas (5 Puntos)</h3>
-                        <p class="text-xs text-blue-800 mt-0.5">
-                            Construya el formulario web de entrada y salida para el registro de citas médicas (ej. <code>ID_Cita</code>, <code>Paciente</code>, <code>Médico</code>, <code>Especialidad</code>, <code>Fecha_Hora</code>, <code>Consultorio</code> y tabla de salida). El lienzo inicia vacío; añada los bloques y configure su captura y validación.
-                        </p>
-                    </div>
-                    <div class="bg-white p-1 rounded-xl flex text-xs font-bold border border-blue-200 shrink-0">
-                        <button type="button" id="citas-mode-edit" onclick="setBuilderPreview('citas', 'edit')" class="px-3 py-1.5 rounded-lg bg-blue-700 text-white cursor-pointer">🛠️ Editor</button>
-                        <button type="button" id="citas-mode-preview" onclick="setBuilderPreview('citas', 'preview')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer">👁️ Vista Previa</button>
-                    </div>
-                </div>
-
-                <div id="builder-root-citas"></div>
-            </div>
-
-            <!-- =============================================================== -->
-            <!-- PESTAÑA 3: CONSTRUCTOR VISUAL — PRÉSTAMOS BIBLIOTECA (5 PTS)    -->
-            <!-- =============================================================== -->
-            <div id="exam-panel-biblioteca" class="hidden space-y-4">
-                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
-                    <div>
-                        <h3 class="text-sm font-extrabold text-emerald-950">Ejercicio Práctico 2: Constructor Visual — Préstamos Bibliotecarios (5 Puntos)</h3>
-                        <p class="text-xs text-emerald-900 mt-0.5">
-                            Construya el formulario web de entrada y salida en pantalla/comprobante para los préstamos de biblioteca (ej. <code>ID_Prestamo</code>, <code>ID_Estudiante</code>, <code>Codigo_Libro</code>, <code>Dias_Prestamo</code> y tabla de préstamos vigentes). Añada los bloques desde el panel izquierdo y configure sus reglas.
-                        </p>
-                    </div>
-                    <div class="bg-white p-1 rounded-xl flex text-xs font-bold border border-emerald-200 shrink-0">
-                        <button type="button" id="biblioteca-mode-edit" onclick="setBuilderPreview('biblioteca', 'edit')" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white cursor-pointer">🛠️ Editor</button>
-                        <button type="button" id="biblioteca-mode-preview" onclick="setBuilderPreview('biblioteca', 'preview')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer">👁️ Vista Previa</button>
-                    </div>
-                </div>
-
-                <div id="builder-root-biblioteca"></div>
-            </div>
-
-            <!-- BOTÓN FINALIZAR EVALUACIÓN -->
-            <div class="text-center pt-4 pb-10">
-                <button type="button" onclick="finishExam(false)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-10 py-4 rounded-xl transition shadow-xl text-base tracking-wide cursor-pointer">
-                    Finalizar y Entregar Evaluación Completa
+                <button type="button" onclick="cancelTeacherLogin()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-4 py-2.5 rounded-xl transition text-xs">
+                    Cancelar
                 </button>
             </div>
         </section>
 
-        <!-- VISTA 3: RESULTADOS Y DESCARGA DE PDF -->
-        <section id="view-results" class="max-w-3xl mx-auto hidden bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-xl text-center space-y-5">
-            <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-3xl shadow-inner">✓</div>
-            <h2 class="text-2xl font-bold text-slate-900">¡Evaluación de la Unidad 4 Entregada!</h2>
-            <p id="closure-notice" class="text-xs text-red-700 font-bold"></p>
-            <p class="text-sm text-slate-600">El acta consolidada en PDF (Parte Teórica + Prototipo de Citas Médicas + Prototipo de Préstamos Bibliotecarios) se ha generado y guardado para el docente.</p>
-            <div class="flex flex-col sm:flex-row justify-center gap-3">
-                <button type="button" onclick="downloadGeneratedPdf()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-6 py-3 rounded-xl transition shadow cursor-pointer">
-                    📄 Descargar Acta PDF
-                </button>
-                <button type="button" onclick="location.reload()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold px-6 py-3 rounded-xl transition cursor-pointer">
-                    Volver al Inicio
-                </button>
-            </div>
-        </section>
-
-        <!-- VISTA 4: MÓDULO DOCENTE EN TIEMPO REAL + ACCESO A PDFs -->
-        <section id="view-teacher" class="hidden bg-white border border-slate-200 rounded-2xl p-6 shadow-xl space-y-6">
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-200 pb-4">
+        <!-- PANEL DEL MÓDULO PROFESOR -->
+        <section id="view-teacher-dashboard" class="hidden space-y-6">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                 <div>
-                    <div class="flex items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
-                        <span class="text-xs font-bold uppercase tracking-wider text-amber-700">Monitor Docente en Tiempo Real</span>
-                    </div>
-                    <h2 class="text-2xl font-bold text-slate-900 mt-1">Grupos Activos, Prototipos y Actas PDF</h2>
+                    <span class="bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase">👁️ Tiempo Real · PDFs y Calificación</span>
+                    <h2 class="text-xl font-bold text-slate-900 mt-1.5">Supervisión y Corrección — Taller N° 2</h2>
+                    <p class="text-xs text-slate-600">Consulta el progreso en vivo, accede al PDF generado al finalizar y asigna la calificación final.</p>
                 </div>
-                <div class="flex items-center gap-3">
-                    <div class="bg-slate-100 px-3.5 py-2 rounded-xl text-xs">
-                        <span class="text-slate-500 block">Grupos</span>
-                        <strong id="teacher-total-groups" class="text-base text-blue-900">0</strong>
-                    </div>
-                    <div class="bg-slate-100 px-3.5 py-2 rounded-xl text-xs">
-                        <span class="text-slate-500 block">PDFs Listos</span>
-                        <strong id="teacher-total-pdfs" class="text-base text-emerald-700">0</strong>
-                    </div>
-                    <button type="button" onclick="exitTeacherView()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">
+                <div class="flex gap-2">
+                    <button type="button" onclick="loadTeacherGroupsList()" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-4 py-2 rounded-xl transition">
+                        🔄 Actualizar
+                    </button>
+                    <button type="button" onclick="location.reload()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold px-4 py-2 rounded-xl transition">
                         Salir
                     </button>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div class="lg:col-span-4 space-y-3">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Grupos Registrados</h3>
-                    <div id="teacher-groups-list" class="space-y-2.5 max-h-[68vh] overflow-y-auto pr-1">
-                        <p class="text-xs text-slate-500 bg-slate-50 p-4 rounded-xl border border-slate-200">Cargando grupos...</p>
+            <div id="teacher-groups-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                <p class="text-slate-400 italic">Cargando grupos...</p>
+            </div>
+
+            <!-- Detalle en vivo + Descarga de PDF + Asignación de Calificación -->
+            <div id="teacher-live-detail" class="hidden bg-white border border-slate-200 rounded-2xl p-6 shadow-xl space-y-6">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-slate-200 pb-4">
+                    <div>
+                        <h3 id="t-live-group-title" class="text-lg font-bold text-blue-900">Grupo</h3>
+                        <p id="t-live-group-meta" class="text-xs text-slate-600"></p>
+                        <p id="t-live-pdf-status" class="text-[11px] font-semibold mt-1"></p>
+                    </div>
+                    <button type="button" onclick="downloadSelectedTeacherPDF()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition shadow">
+                        📥 Descargar PDF del Grupo
+                    </button>
+                </div>
+
+                <!-- Panel de Corrección y Asignación de Calificación -->
+                <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-4 space-y-3 text-xs">
+                    <h4 class="font-bold text-amber-950">Corrección y Calificación Final (Máx. 15.00 pts)</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                        <div class="sm:col-span-3">
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Calificación (0 - 15):</label>
+                            <input type="number" id="teacher-grade-input" min="0" max="15" step="0.25" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold text-slate-900">
+                        </div>
+                        <div class="sm:col-span-6">
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Observación de corrección:</label>
+                            <input type="text" id="teacher-feedback-input" placeholder="Observaciones del docente..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <button type="button" onclick="saveTeacherGrade()" class="w-full bg-blue-800 hover:bg-blue-900 text-white font-bold py-2 px-4 rounded-lg transition shadow">
+                                💾 Guardar Nota
+                            </button>
+                        </div>
+                    </div>
+                    <p id="teacher-grade-saved-msg" class="text-emerald-700 font-semibold hidden">Calificación guardada correctamente.</p>
+                </div>
+
+                <!-- Respuestas en tiempo real (Solo Lectura) -->
+                <fieldset disabled class="space-y-5 opacity-95 text-xs">
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+                        <h4 class="font-bold text-slate-900">Parte Teórica (Completación, Selección Simple y Desarrollo)</h4>
+                        <div id="t-live-theory" class="space-y-2"></div>
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+                        <h4 class="font-bold text-slate-900">Ejercicio Práctico (Campos del Formulario Web)</h4>
+                        <div id="t-live-practical" class="space-y-2"></div>
+                    </div>
+                </fieldset>
+            </div>
+        </section>
+
+        <!-- VISTA 2: EVALUACIÓN CON DOS PESTAÑAS -->
+        <section id="view-exam" class="hidden space-y-6">
+            <div class="bg-white border border-slate-200 rounded-2xl p-3 shadow flex flex-col sm:flex-row gap-2">
+                <button type="button" id="eval-tab-theory" onclick="switchExamTab('theory')" class="flex-1 py-3 px-4 rounded-xl text-xs md:text-sm font-bold transition bg-blue-700 text-white shadow">
+                    📘 Pestaña 1: Parte Teórica (10 Pts)
+                </button>
+                <button type="button" id="eval-tab-practical" onclick="switchExamTab('practical')" class="flex-1 py-3 px-4 rounded-xl text-xs md:text-sm font-bold transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+                    🛠️ Pestaña 2: Ejercicio Práctico - Formulario Web (5 Pts)
+                </button>
+            </div>
+
+            <!-- PESTAÑA 1: PARTE TEÓRICA -->
+            <div id="tab-content-theory" class="space-y-6">
+                <!-- I PARTE: COMPLETACIÓN (5 PTS) -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xl space-y-4">
+                    <div class="border-b border-slate-200 pb-2">
+                        <h3 class="text-base font-bold text-slate-900">I PARTE: COMPLETACIÓN (Valor: 5 Puntos · 1 pt c/u)</h3>
+                        <p class="text-xs text-slate-600 mt-1">Complete cada espacio en blanco con la palabra o término que le dé sentido lógico a la oración.</p>
+                    </div>
+                    <div class="space-y-4 text-sm">
+                        <div>
+                            <label class="block text-slate-700 mb-1.5 font-medium">1. El proceso de obtención o recolección inicial de los datos directamente desde su fuente de origen (código QR, sensor, documento físico o encuesta) se denomina _________________________.</label>
+                            <input type="text" data-t="p1_1" class="theory-sync w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500" placeholder="Escriba su respuesta...">
+                        </div>
+                        <div>
+                            <label class="block text-slate-700 mb-1.5 font-medium">2. Un _________________________ es una representación preliminar (de baja o alta fidelidad) de las pantallas, entradas y salidas de un sistema que permite validar requisitos antes de codificar.</label>
+                            <input type="text" data-t="p1_2" class="theory-sync w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500" placeholder="Escriba su respuesta...">
+                        </div>
+                        <div>
+                            <label class="block text-slate-700 mb-1.5 font-medium">3. Una red privada de una organización orientada a usuarios internos autorizados, que requiere autenticación y prioriza la productividad operativa, se conoce como _________________________.</label>
+                            <input type="text" data-t="p1_3" class="theory-sync w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500" placeholder="Escriba su respuesta...">
+                        </div>
+                        <div>
+                            <label class="block text-slate-700 mb-1.5 font-medium">4. El diseño de _________________________ web debe contar con etiquetas visibles, agrupación lógica de campos y validaciones claras para prevenir errores de digitación.</label>
+                            <input type="text" data-t="p1_4" class="theory-sync w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500" placeholder="Escriba su respuesta...">
+                        </div>
+                        <div>
+                            <label class="block text-slate-700 mb-1.5 font-medium">5. Los prototipos estructurales rápidos en blanco y negro que definen la distribución de elementos sin detalles estéticos finales se denominan _________________________.</label>
+                            <input type="text" data-t="p1_5" class="theory-sync w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500" placeholder="Escriba su respuesta...">
+                        </div>
                     </div>
                 </div>
 
-                <div class="lg:col-span-8 bg-slate-50 border border-slate-200 rounded-2xl p-5 min-h-[68vh]">
-                    <div id="teacher-empty-state" class="h-full flex flex-col items-center justify-center text-center py-16 text-slate-500">
-                        <p class="text-sm font-semibold text-slate-700">Seleccione un grupo de la izquierda</p>
-                        <p class="text-xs mt-1 max-w-md">Verá en tiempo real sus respuestas teóricas, los bloques que construyen en Citas Médicas y Biblioteca, y el enlace al PDF al finalizar.</p>
+                <!-- II PARTE: SELECCIÓN SIMPLE (4 PTS) -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xl space-y-4">
+                    <div class="border-b border-slate-200 pb-2">
+                        <h3 class="text-base font-bold text-slate-900">II PARTE: SELECCIÓN SIMPLE (Valor: 4 Puntos · 1 pt c/u)</h3>
+                        <p class="text-xs text-slate-600 mt-1">Seleccione la alternativa correcta en cada proposición.</p>
                     </div>
-
-                    <div id="teacher-inspector" class="hidden space-y-5">
-                        <div class="flex flex-wrap justify-between items-start gap-3 border-b border-slate-200 pb-3">
-                            <div>
-                                <div class="flex items-center gap-2">
-                                    <span id="t-group-code" class="font-mono text-sm font-bold bg-blue-100 text-blue-900 px-3 py-1 rounded-lg">---</span>
-                                    <span id="t-group-status" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-200 text-slate-800">---</span>
-                                </div>
-                                <p id="t-group-members" class="text-xs text-slate-700 mt-2 font-medium">---</p>
-                            </div>
-
-                            <div class="flex items-center gap-2">
-                                <span id="t-pdf-status" class="text-xs text-slate-500">PDF pendiente</span>
-                                <a id="t-pdf-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow transition">
-                                    📄 Ver / Descargar PDF
-                                </a>
-                            </div>
+                    <div class="space-y-5 text-sm">
+                        <div class="space-y-1.5">
+                            <p class="font-medium text-slate-800">1. ¿Cuál es la diferencia fundamental entre la captura de datos y el ingreso de datos?</p>
+                            <label class="flex items-start gap-2 pl-2 cursor-pointer"><input type="radio" name="p2_1" value="a" class="theory-radio mt-1"> <span>a) La captura se realiza exclusivamente en almacenes analíticos y el ingreso en hojas de cálculo.</span></label>
+                            <label class="flex items-start gap-2 pl-2 cursor-pointer"><input type="radio" name="p2_1" value="b" class="theory-radio mt-1"> <span>b) La captura recoge el dato en su fuente de origen, mientras que el ingreso lo carga, valida y almacena dentro del sistema de información.</span></label>
+                            <label class="flex items-start gap-2 pl-2 cursor-pointer"><input type="radio" name="p2_1" value="c" class="theory-radio mt-1"> <span>c) La captura solo aplica a sitios públicos de Internet y el ingreso a documentos impresos.</span></label>
+                            <label class="flex items-start gap-2 pl-2 cursor-pointer"><input type="radio" name="p2_1" value="d" class="theory-radio mt-1"> <span>d) No existe diferencia; ambos procesos ocurren únicamente al imprimir un reporte final.</span></label>
                         </div>
 
-                        <div id="t-live-detail" class="space-y-4 text-xs max-h-[55vh] overflow-y-auto pr-1"></div>
+                        <div class="space-y-1.5 pt-3 border-t border-slate-200">
+                            <p class="font-medium text-slate-800">2. Al diseñar una salida impresa o exportación a PDF a partir de una pantalla web, ¿qué criterio técnico debe aplicarse?</p>
+                            <label class="flex items-start gap-2 pl-2 cursor-pointer"><input type="radio" name="p2_2" value="a" class="theory-radio mt-1"> <span>a) Mantener visibles todos los botones de acción y barras de navegación para conservar la interactividad en el papel.</span></label>
+                            <label class="flex items-start gap-2 pl-2 cursor-pointer"><input type="radio" name="p2_2" value="b" class="theory-radio mt-1"> <span>b) Usar fondos oscuros y tipografía muy pequeña para ahorrar hojas.</span></label>
+                            <label class="flex items-start gap-2 pl-2 cursor-pointer"><input type="radio" name="p2_2" value="c" class="theory-radio mt-1"> <span>c) Ocultar controles interactivos innecesarios, cuidar márgenes y saltos de página, e incluir datos de identificación y fecha del documento.</span></label>
+                            <label class="flex items-start gap-2 pl-2 cursor-pointer"><input type="radio" name="p2_2" value="d" class="theory-radio mt-1"> <span>d) Eliminar encabezados institucionales y nombres de participantes para reducir el archivo.</span></label>
+                        </div>
+
+                        <div class="space-y-1.5 pt-3 border-t border-slate-200">
+                            <p class="font-medium text-slate-800">3. ¿Qué control de interfaz web es el más adecuado cuando un campo solo admite una opción entre un catálogo cerrado de 4 especialidades médicas?</p>
+                            <label class="flex items-start gap-2 pl-2 cursor-pointer"><input type="radio" name="p2_3" value="a" class="theory-radio mt-1"> <span>a) Área de texto libre (textarea) sin validación.</span></label>
+                            <label class="flex items-start gap-2 pl-2 cursor-pointer"><input type="radio" name="p2_3" value="b" class="theory-radio mt-1"> <span>b) Lista desplegable (select) o botones de opción única (radio) vinculados al catálogo activo.</span></label>
+                            <label class="flex items-start gap-2 pl-2 cursor-pointer"><input type="radio" name="p2_3" value="c" class="theory-radio mt-1"> <span>c) Casillas de verificación múltiple (checkbox) que permitan marcar todas a la vez.</span></label>
+                            <label class="flex items-start gap-2 pl-2 cursor-pointer"><input type="radio" name="p2_3" value="d" class="theory-radio mt-1"> <span>d) Un selector de archivo binario.</span></label>
+                        </div>
+
+                        <div class="space-y-1.5 pt-3 border-t border-slate-200">
+                            <p class="font-medium text-slate-800">4. ¿Cuál es el objetivo principal de la validación de datos durante el ingreso en un formulario web?</p>
+                            <label class="flex items-start gap-2 pl-2 cursor-pointer"><input type="radio" name="p2_4" value="a" class="theory-radio mt-1"> <span>a) Impedir el almacenamiento de registros incompletos, duplicados o con formatos erróneos, mostrando mensajes claros al usuario.</span></label>
+                            <label class="flex items-start gap-2 pl-2 cursor-pointer"><input type="radio" name="p2_4" value="b" class="theory-radio mt-1"> <span>b) Aumentar el tiempo que tarda el operador en llenar cada pantalla.</span></label>
+                            <label class="flex items-start gap-2 pl-2 cursor-pointer"><input type="radio" name="p2_4" value="c" class="theory-radio mt-1"> <span>c) Reemplazar por completo las restricciones de clave primaria y foránea de la base de datos.</span></label>
+                            <label class="flex items-start gap-2 pl-2 cursor-pointer"><input type="radio" name="p2_4" value="d" class="theory-radio mt-1"> <span>d) Evitar que los usuarios puedan corregir sus errores antes de enviar el formulario.</span></label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- III PARTE: DESARROLLO (6 PTS) -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xl space-y-4">
+                    <div class="border-b border-slate-200 pb-2">
+                        <h3 class="text-base font-bold text-slate-900">III PARTE: DESARROLLO (Valor: 6 Puntos)</h3>
+                        <p class="text-xs text-slate-600 mt-1">Explique de forma concisa y fundamentada los siguientes aspectos teóricos.</p>
+                    </div>
+                    <div class="space-y-4 text-sm">
+                        <div>
+                            <label class="block text-slate-700 mb-1.5 font-medium">1. Explique dos (2) diferencias clave entre el diseño de una página de Intranet y un sitio web público de Internet (considerando audiencia, objetivos y seguridad). (2 pts)</label>
+                            <textarea data-t="p3_1" rows="3" class="theory-sync w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" placeholder="Redacte su respuesta..."></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-slate-700 mb-1.5 font-medium">2. Nombre al menos 3 prototipos de baja fidelidad y 3 de alta fidelidad. (2 pts)</label>
+                            <textarea data-t="p3_2" rows="3" class="theory-sync w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" placeholder="Redacte su respuesta..."></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-slate-700 mb-1.5 font-medium">3. Nombre al menos 4 tipos de campos que se emplean en el desarrollo de formularios HTML y explique en qué momento y para qué se utiliza. (1 pt)</label>
+                            <textarea data-t="p3_3" rows="3" class="theory-sync w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" placeholder="Redacte su respuesta..."></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-slate-700 mb-1.5 font-medium">4. Nombre 5 atributos de los campos input y explique para qué sirven. (1 pt)</label>
+                            <textarea data-t="p3_4" rows="3" class="theory-sync w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" placeholder="Redacte su respuesta..."></textarea>
+                        </div>
                     </div>
                 </div>
             </div>
+
+            <!-- PESTAÑA 2: EJERCICIO PRÁCTICO (5 PTS) -->
+            <div id="tab-content-practical" class="hidden space-y-6">
+                <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xl space-y-4">
+                    <div class="border-b border-slate-200 pb-3">
+                        <h3 class="text-base font-bold text-blue-900">IV PARTE: EJERCICIO PRÁCTICO — SISTEMA DE REGISTRO DE CITAS MÉDICAS (INTRANET) (5 Puntos)</h3>
+                        <p class="text-xs text-slate-700 mt-1 leading-relaxed">
+                            Una clínica ambulatoria requiere implementar en su Intranet operativa un módulo web para el Registro y Control de Citas Médicas. El operador de admisión recibe al paciente (quien presenta su cédula de identidad) y debe registrar la cita asociando: <strong>ID_Cita</strong>, <strong>Cédula_Paciente</strong>, <strong>Nombre_Paciente</strong>, <strong>Especialidad</strong> (catálogo cerrado: Medicina General, Pediatría, Cardiología, Traumatología), <strong>Médico_Tratante</strong>, <strong>Fecha_Hora_Cita</strong>, <strong>Consultorio</strong> y <strong>Observaciones</strong>. Al guardar el registro, el sistema debe mostrar inmediatamente una <strong>Salida en Pantalla</strong> (comprobante y tabla resumen de citas del día) lista para consulta o impresión.
+                        </p>
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Agregar Campos al Formulario Web</h4>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" onclick="addFormField('input', 'date')" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">+ input</button>
+                                <button type="button" onclick="addFormField('select', '')" class="bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">+ select</button>
+                                <button type="button" onclick="addFormField('textarea', '')" class="bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">+ textarea</button>
+                                <button type="button" onclick="addFormField('button', 'submit')" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">+ button</button>
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-slate-500">Configura cada campo con su elemento (<strong>input</strong>, <strong>select</strong>, <strong>button</strong>, <strong>textarea</strong>), <strong>type</strong> (en input: <strong>date</strong>, <strong>tel</strong>, <strong>email</strong>, <strong>radio</strong>), <strong>name</strong>, <strong>placeholder</strong> y <strong>required</strong>.</p>
+                    </div>
+
+                    <div id="form-builder-list" class="space-y-3"></div>
+                </div>
+
+                <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xl space-y-5">
+                    <div class="border-b border-slate-200 pb-2">
+                        <h4 class="text-sm font-bold text-slate-900">Vista Previa del Formulario y Salida en Pantalla (Comprobante y Citas del Día)</h4>
+                    </div>
+
+                    <form id="live-clinic-form" onsubmit="handlePreviewFormSubmit(event)" class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-4">
+                        <div id="live-form-fields" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs"></div>
+                    </form>
+
+                    <div id="clinic-output-panel" class="hidden bg-blue-50/60 border border-blue-200 rounded-xl p-4 space-y-4 text-xs">
+                        <div class="flex justify-between items-center border-b border-blue-200 pb-2">
+                            <h5 class="font-bold text-blue-900 text-sm">Comprobante de Cita Registrada</h5>
+                            <span class="text-[11px] text-blue-800 font-semibold" id="receipt-timestamp"></span>
+                        </div>
+                        <div id="receipt-details" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-800"></div>
+
+                        <div class="pt-2">
+                            <h6 class="font-bold text-slate-900 mb-2">Tabla Resumen de Citas del Día</h6>
+                            <div class="overflow-x-auto bg-white border border-slate-200 rounded-lg">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                                        <tr id="daily-quotes-head"></tr>
+                                    </thead>
+                                    <tbody id="daily-quotes-body" class="divide-y divide-slate-200"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center pt-2 pb-10">
+                <button type="button" onclick="finishEvaluation()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-10 py-4 rounded-xl transition shadow-xl text-sm md:text-base">
+                    Finalizar y Guardar Evaluación del Grupo
+                </button>
+            </div>
         </section>
+
+        <!-- VISTA 3: RESUMEN FINAL Y PDF -->
+        <section id="view-results" class="hidden bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-xl text-center space-y-5 max-w-2xl mx-auto">
+            <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-3xl">✓</div>
+            <h2 class="text-2xl font-bold text-slate-900">Evaluación Registrada</h2>
+            <p class="text-sm text-slate-600">Grupo: <strong id="final-group-name"></strong> · Integrantes: <strong id="final-members-text"></strong></p>
+            <p class="text-2xl font-bold text-emerald-700 font-mono" id="final-score-text">0.00 / 15.00 pts</p>
+            <div class="flex flex-wrap justify-center gap-3 pt-2">
+                <button type="button" onclick="downloadFinalPDF()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-6 py-3 rounded-xl transition shadow text-sm">
+                    📥 Descargar PDF
+                </button>
+                <button type="button" onclick="location.reload()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-6 py-3 rounded-xl transition text-sm">
+                    Volver al Inicio
+                </button>
+            </div>
+        </section>
+
     </main>
 
-    <footer class="no-print bg-white border-t border-slate-200 py-3 px-6 text-center text-xs text-slate-500">
-        UNEFA • Diseño de Sistemas (Unidad 4: Diseño de Entradas, Salidas y Prototipos)
+    <footer class="bg-blue-950 border-t border-blue-900 py-4 text-center text-xs text-blue-300">
+        Universidad Nacional Experimental Politécnica de la Fuerza Armada Nacional Bolivariana (UNEFA) - Núcleo Guárico Sede Tucupido
     </footer>
 
     <script>
-        const COLLECTION_NAME = "grupos_evaluacion_u4";
-        const MAX_MEMBERS = 3;
-        const MAX_WARNINGS = 2;
+        const COLLECTION_NAME = "evaluacion_taller2";
+        const DURATION_SECONDS = 90 * 60;
+        const TEACHER_ACCESS_KEY = "t2ds2026";
 
-        const NOMINA_ESTUDIANTES = [
-            "Estudiante 01", "Estudiante 02", "Estudiante 03", "Estudiante 04",
-            "Estudiante 05", "Estudiante 06", "Estudiante 07", "Estudiante 08",
-            "Estudiante 09", "Estudiante 10", "Estudiante 11", "Estudiante 12"
-        ];
+        const PRESET_GROUPS = {
+            g1: { label: "Grupo 1", members: ["Víctor Mota", "Eduardo Sifontes", "Reymari Jiménez"] },
+            g2: { label: "Grupo 2", members: ["Juan Ojeda", "Estefani Itriago"] },
+            g3: { label: "Grupo 3", members: ["Jorvis Mota", "Yean Hernández"] }
+        };
 
-        let currentGroupId = null;
-        let currentStudentName = null;
-        let unsubscribeGroup = null;
-        let unsubscribeAllGroups = null;
-        let timerInterval = null;
-        let remainingSeconds = 90 * 60;
-        let warningsCount = 0;
-        let lastWarningBy = "";
-        let isFinished = false;
-        let isTeacherMode = false;
-        let selectedTeacherGroupId = null;
-        let teacherGroupsCache = {};
-        let generatedPdfBlob = null;
-        let syncDebounceTimer = null;
+        let groupDocId = null;
+        let unsubscribeDoc = null;
+        let timerId = null;
+        let isApplyingRemote = false;
+        let dailyAppointments = [];
 
-        // Estado independiente de los dos constructores visuales (inician vacíos)
-        const builders = {
-            citas: {
-                title: "Formulario de Registro y Control de Citas Médicas",
-                desc: "Complete los datos de la cita. Los campos con (*) son obligatorios.",
-                context: "Intranet (Uso Interno / Operativo)",
-                fields: [],
-                selectedId: null,
-                mode: "edit"
-            },
-            biblioteca: {
-                title: "Formulario de Préstamos Bibliotecarios",
-                desc: "Registre los datos del estudiante y del ejemplar solicitado.",
-                context: "Intranet (Uso Interno / Operativo)",
-                fields: [],
-                selectedId: null,
-                mode: "edit"
+        let teacherAuthenticated = false;
+        let unsubscribeTeacherGroup = null;
+        let selectedTeacherGroupData = null;
+
+        let sessionState = {
+            groupKey: "",
+            groupName: "",
+            members: [],
+            currentUser: "",
+            startTime: null,
+            status: "en_proceso",
+            theory: { p1: {}, p2: {}, p3: {} },
+            formFields: [],
+            score: 0,
+            teacherFeedback: "",
+            pdfBase64: ""
+        };
+
+        document.addEventListener("DOMContentLoaded", () => {
+            refreshStartedGroups();
+            attachTheoryListeners();
+        });
+
+        // --- MÓDULO PROFESOR (CLAVE: t2ds2026) ---
+        window.openTeacherLoginModal = function() {
+            if (teacherAuthenticated) {
+                showTeacherDashboard();
+                return;
+            }
+            document.getElementById("view-setup").classList.add("hidden");
+            document.getElementById("view-exam").classList.add("hidden");
+            document.getElementById("view-results").classList.add("hidden");
+            document.getElementById("view-teacher-dashboard").classList.add("hidden");
+            document.getElementById("view-teacher-login").classList.remove("hidden");
+            document.getElementById("teacher-password-input").focus();
+        };
+
+        window.verifyTeacherPassword = function() {
+            const input = document.getElementById("teacher-password-input");
+            const err = document.getElementById("teacher-login-error");
+            if (input.value === TEACHER_ACCESS_KEY) {
+                teacherAuthenticated = true;
+                err.classList.add("hidden");
+                input.value = "";
+                showTeacherDashboard();
+            } else {
+                err.classList.remove("hidden");
             }
         };
 
-        function createId() {
-            return "fld_" + Math.random().toString(36).substring(2, 8);
+        window.cancelTeacherLogin = function() {
+            document.getElementById("view-teacher-login").classList.add("hidden");
+            document.getElementById("teacher-login-error").classList.add("hidden");
+            document.getElementById("teacher-password-input").value = "";
+            document.getElementById("view-setup").classList.remove("hidden");
+        };
+
+        function showTeacherDashboard() {
+            document.getElementById("view-teacher-login").classList.add("hidden");
+            document.getElementById("view-teacher-dashboard").classList.remove("hidden");
+            loadTeacherGroupsList();
         }
 
-        function populateStudentSelects() {
-            ["create-student-select", "join-student-select"].forEach((id) => {
-                const sel = document.getElementById(id);
-                if (!sel) return;
-                const prev = sel.value;
-                sel.innerHTML = `<option value="">-- Seleccione su nombre de la nómina --</option>`;
-                NOMINA_ESTUDIANTES.forEach((name) => {
+        window.loadTeacherGroupsList = async function() {
+            const grid = document.getElementById("teacher-groups-grid");
+            if (!window.firebaseAvailable || !window.db) {
+                setTimeout(loadTeacherGroupsList, 300);
+                return;
+            }
+
+            try {
+                const { collection, getDocs } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+                const snap = await getDocs(collection(window.db, COLLECTION_NAME));
+
+                if (snap.empty) {
+                    grid.innerHTML = '<p class="text-slate-400 italic col-span-full">No hay grupos registrados en el Taller N° 2 todavía.</p>';
+                    return;
+                }
+
+                let html = "";
+                snap.forEach((d) => {
+                    const data = d.data();
+                    const isDone = data.status === "finalizado";
+                    const badge = isDone
+                        ? '<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold text-[11px]">Finalizado</span>'
+                        : '<span class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-bold text-[11px]">En proceso</span>';
+
+                    html += `
+                        <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 flex flex-col justify-between gap-3">
+                            <div class="space-y-1">
+                                <div class="flex justify-between items-center gap-2">
+                                    <h3 class="font-bold text-slate-900 text-sm">${data.groupName || d.id}</h3>
+                                    ${badge}
+                                </div>
+                                <p class="text-slate-600"><strong>Integrantes:</strong> ${(data.members || []).join(", ") || "Sin integrantes"}</p>
+                                <p class="text-slate-500"><strong>Calificación:</strong> ${data.score !== undefined ? `${Number(data.score).toFixed(2)} / 15.00 pts` : "Pendiente"}</p>
+                            </div>
+                            <button type="button" onclick="watchTeacherGroupRealtime('${d.id}')" class="bg-blue-800 hover:bg-blue-900 text-white font-bold py-2 px-3 rounded-xl transition text-xs">
+                                👁️ Supervisar y Calificar
+                            </button>
+                        </div>
+                    `;
+                });
+
+                grid.innerHTML = html;
+            } catch (e) {
+                console.error("Error cargando grupos para profesor:", e);
+                grid.innerHTML = '<p class="text-red-600 col-span-full">Error al cargar los grupos desde Firebase.</p>';
+            }
+        };
+
+        window.watchTeacherGroupRealtime = async function(docId) {
+            if (!teacherAuthenticated) return;
+            if (unsubscribeTeacherGroup) unsubscribeTeacherGroup();
+
+            document.getElementById("teacher-live-detail").classList.remove("hidden");
+            const { doc, onSnapshot } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+
+            unsubscribeTeacherGroup = onSnapshot(doc(window.db, COLLECTION_NAME, docId), (snap) => {
+                if (!snap.exists()) return;
+                selectedTeacherGroupData = { id: snap.id, ...snap.data() };
+                renderTeacherLiveDetail(selectedTeacherGroupData);
+            });
+        };
+
+        function renderTeacherLiveDetail(data) {
+            document.getElementById("t-live-group-title").textContent = `${data.groupName || data.id} · ${data.status === "finalizado" ? "Finalizado" : "En proceso"}`;
+            document.getElementById("t-live-group-meta").textContent = `Integrantes: ${(data.members || []).join(", ") || "N/A"} | Calificación actual: ${data.score !== undefined ? `${Number(data.score).toFixed(2)} / 15.00 pts` : "0.00 / 15.00 pts"}`;
+
+            const hasSavedPdf = Boolean(data.pdfBase64 && typeof data.pdfBase64 === "string" && data.pdfBase64.startsWith("data:application/pdf"));
+            const pdfStatusEl = document.getElementById("t-live-pdf-status");
+            pdfStatusEl.textContent = hasSavedPdf
+                ? "📄 PDF generado al finalizar disponible para descargar."
+                : "📄 Grupo en proceso: se generará un PDF con el avance actual al descargar (o su PDF final al terminar).";
+            pdfStatusEl.className = hasSavedPdf
+                ? "text-[11px] font-semibold mt-1 text-emerald-700"
+                : "text-[11px] font-semibold mt-1 text-blue-700";
+
+            const gradeInput = document.getElementById("teacher-grade-input");
+            const feedbackInput = document.getElementById("teacher-feedback-input");
+            if (document.activeElement !== gradeInput) {
+                gradeInput.value = data.score !== undefined ? Number(data.score) : 0;
+            }
+            if (document.activeElement !== feedbackInput) {
+                feedbackInput.value = data.teacherFeedback || "";
+            }
+
+            const t = data.theory || {};
+            const allTheory = [
+                ...Object.entries(t.p1 || {}).map(([k, v]) => `[Completación · ${k}] ${v || "(Vacía)"}`),
+                ...Object.entries(t.p2 || {}).map(([k, v]) => `[Selección · ${k}] ${v || "(Sin marcar)"}`),
+                ...Object.entries(t.p3 || {}).map(([k, v]) => `[Desarrollo · ${k}] ${v || "(Vacía)"}`)
+            ];
+
+            document.getElementById("t-live-theory").innerHTML = allTheory.length
+                ? allTheory.map((line) => `<div class="bg-white border border-slate-200 rounded p-2 text-slate-800">${line}</div>`).join("")
+                : '<p class="text-slate-400 italic">Sin respuestas teóricas aún.</p>';
+
+            const fields = data.formFields || [];
+            document.getElementById("t-live-practical").innerHTML = fields.length
+                ? fields.map((f) => `<div class="bg-white border border-slate-200 rounded p-2 font-mono text-[11px] text-slate-800">&lt;${f.tag}${f.type ? ` type="${f.type}"` : ""}&gt; name="${f.name || ""}" placeholder="${f.placeholder || ""}" required=${Boolean(f.required)}</div>`).join("")
+                : '<p class="text-slate-400 italic">Sin campos agregados en el formulario aún.</p>';
+        }
+
+        window.saveTeacherGrade = async function() {
+            if (!selectedTeacherGroupData || !selectedTeacherGroupData.id || !window.firebaseAvailable || !window.db) return;
+            const rawGrade = parseFloat(document.getElementById("teacher-grade-input").value);
+            const clampedGrade = Math.max(0, Math.min(15, Number.isNaN(rawGrade) ? 0 : rawGrade));
+            const feedback = document.getElementById("teacher-feedback-input").value.trim();
+
+            const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+            await updateDoc(doc(window.db, COLLECTION_NAME, selectedTeacherGroupData.id), {
+                score: clampedGrade,
+                teacherFeedback: feedback
+            });
+
+            const msg = document.getElementById("teacher-grade-saved-msg");
+            msg.classList.remove("hidden");
+            setTimeout(() => msg.classList.add("hidden"), 2500);
+            loadTeacherGroupsList();
+        };
+
+        window.downloadSelectedTeacherPDF = function() {
+            if (!selectedTeacherGroupData) return;
+            const safeName = (selectedTeacherGroupData.groupName || selectedTeacherGroupData.id || "Grupo").replace(/\s+/g, "_");
+            const fileName = `Taller2_${safeName}.pdf`;
+
+            if (selectedTeacherGroupData.pdfBase64 && typeof selectedTeacherGroupData.pdfBase64 === "string" && selectedTeacherGroupData.pdfBase64.startsWith("data:application/pdf")) {
+                const link = document.createElement("a");
+                link.href = selectedTeacherGroupData.pdfBase64;
+                link.download = fileName;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                return;
+            }
+
+            buildPDFDocument(selectedTeacherGroupData).save(fileName);
+        };
+
+        // --- ACCESO Y LÓGICA DEL ESTUDIANTE ---
+        window.switchEntryMode = function(mode) {
+            const tabStart = document.getElementById("tab-start-group");
+            const tabJoin = document.getElementById("tab-join-group");
+            const boxStart = document.getElementById("entry-start-box");
+            const boxJoin = document.getElementById("entry-join-box");
+
+            if (mode === "start") {
+                tabStart.className = "flex-1 py-2.5 text-xs font-bold rounded-lg transition bg-blue-700 text-white shadow";
+                tabJoin.className = "flex-1 py-2.5 text-xs font-bold rounded-lg transition text-slate-600 hover:text-slate-900";
+                boxStart.classList.remove("hidden");
+                boxJoin.classList.add("hidden");
+            } else {
+                tabJoin.className = "flex-1 py-2.5 text-xs font-bold rounded-lg transition bg-emerald-600 text-white shadow";
+                tabStart.className = "flex-1 py-2.5 text-xs font-bold rounded-lg transition text-slate-600 hover:text-slate-900";
+                boxJoin.classList.remove("hidden");
+                boxStart.classList.add("hidden");
+                refreshStartedGroups();
+            }
+        };
+
+        window.populateStartMembers = function() {
+            const gKey = document.getElementById("start-group-select").value;
+            const memberSel = document.getElementById("start-member-select");
+            memberSel.innerHTML = '<option value="">-- Seleccione su nombre --</option>';
+            if (!gKey || !PRESET_GROUPS[gKey]) return;
+
+            PRESET_GROUPS[gKey].members.forEach((name) => {
+                const opt = document.createElement("option");
+                opt.value = name;
+                opt.textContent = name;
+                memberSel.appendChild(opt);
+            });
+        };
+
+        window.refreshStartedGroups = async function() {
+            const sel = document.getElementById("join-started-group-select");
+            sel.innerHTML = '<option value="">-- Seleccione un grupo iniciado --</option>';
+            document.getElementById("join-member-select").innerHTML = '<option value="">-- Primero seleccione un grupo --</option>';
+
+            if (!window.firebaseAvailable || !window.db) {
+                setTimeout(refreshStartedGroups, 300);
+                return;
+            }
+
+            try {
+                const { collection, getDocs } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+                const snap = await getDocs(collection(window.db, COLLECTION_NAME));
+                snap.forEach((d) => {
+                    const data = d.data();
+                    if (data.status !== "finalizado" && data.groupName) {
+                        const opt = document.createElement("option");
+                        opt.value = d.id;
+                        opt.textContent = `${data.groupName} (${PRESET_GROUPS[data.groupKey]?.label || "Grupo"})`;
+                        sel.appendChild(opt);
+                    }
+                });
+            } catch (e) {
+                console.error("Error cargando grupos iniciados:", e);
+            }
+        };
+
+        window.populateJoinMembers = async function() {
+            const sel = document.getElementById("join-started-group-select");
+            const memberSel = document.getElementById("join-member-select");
+            memberSel.innerHTML = '<option value="">-- Seleccione su nombre --</option>';
+
+            const docId = sel.value;
+            if (!docId || !window.firebaseAvailable || !window.db) return;
+
+            try {
+                const { doc, getDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+                const snap = await getDoc(doc(window.db, COLLECTION_NAME, docId));
+                if (!snap.exists()) return;
+
+                const data = snap.data();
+                const allGroupMembers = PRESET_GROUPS[data.groupKey]?.members || [];
+                const alreadyJoined = data.members || [];
+
+                const available = allGroupMembers.filter((m) => !alreadyJoined.includes(m));
+                if (available.length === 0) {
+                    memberSel.innerHTML = '<option value="">Todos los integrantes ya ingresaron</option>';
+                    return;
+                }
+
+                available.forEach((name) => {
                     const opt = document.createElement("option");
                     opt.value = name;
                     opt.textContent = name;
-                    sel.appendChild(opt);
+                    memberSel.appendChild(opt);
                 });
-                if (prev) sel.value = prev;
-            });
-        }
-
-        function switchSetupMode(mode) {
-            const tabCreate = document.getElementById("tab-create");
-            const tabJoin = document.getElementById("tab-join");
-            const boxCreate = document.getElementById("mode-create-container");
-            const boxJoin = document.getElementById("mode-join-container");
-
-            if (mode === "create") {
-                tabCreate.className = "flex-1 py-2.5 text-xs font-bold rounded-lg transition bg-blue-700 text-white shadow cursor-pointer";
-                tabJoin.className = "flex-1 py-2.5 text-xs font-bold rounded-lg transition text-slate-600 hover:text-slate-900 cursor-pointer";
-                boxCreate.classList.remove("hidden");
-                boxJoin.classList.add("hidden");
-            } else {
-                tabJoin.className = "flex-1 py-2.5 text-xs font-bold rounded-lg transition bg-blue-700 text-white shadow cursor-pointer";
-                tabCreate.className = "flex-1 py-2.5 text-xs font-bold rounded-lg transition text-slate-600 hover:text-slate-900 cursor-pointer";
-                boxJoin.classList.remove("hidden");
-                boxCreate.classList.add("hidden");
+            } catch (e) {
+                console.error("Error cargando integrantes disponibles:", e);
             }
-        }
+        };
 
-        function switchExamTab(tabKey) {
-            ["teoria", "citas", "biblioteca"].forEach((k) => {
-                const panel = document.getElementById(`exam-panel-${k}`);
-                const btn = document.getElementById(`exam-tab-btn-${k}`);
-                if (k === tabKey) {
-                    panel.classList.remove("hidden");
-                    btn.className = "py-3 px-4 rounded-xl text-xs font-extrabold transition bg-blue-900 text-white shadow cursor-pointer text-left md:text-center";
-                } else {
-                    panel.classList.add("hidden");
-                    btn.className = "py-3 px-4 rounded-xl text-xs font-extrabold transition text-slate-600 hover:bg-slate-100 cursor-pointer text-left md:text-center";
+        window.createNewGroupSession = async function() {
+            const gKey = document.getElementById("start-group-select").value;
+            const member = document.getElementById("start-member-select").value;
+            const gName = document.getElementById("custom-group-name").value.trim();
+
+            if (!gKey || !member || !gName) {
+                alert("Seleccione su grupo, su nombre y escriba un nombre para el grupo.");
+                return;
+            }
+
+            if (window.firebaseAvailable && window.db) {
+                const { collection, getDocs, addDoc, query, where } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+                const q = query(collection(window.db, COLLECTION_NAME), where("groupKey", "==", gKey));
+                const existing = await getDocs(q);
+                const activeGroup = existing.docs.find((docItem) => docItem.data().status !== "finalizado");
+                if (activeGroup) {
+                    alert("Este grupo ya fue iniciado por otro integrante. Use la pestaña '2. Unirse a Grupo Iniciado'.");
+                    return;
                 }
-            });
-        }
 
-        async function loadExistingGroups() {
-            const select = document.getElementById("select-existing-group");
-            if (!window.firebaseAvailable || !select) return;
-            const { collection, getDocs } = window.firestoreApi;
-            const snap = await getDocs(collection(window.db, COLLECTION_NAME));
-            select.innerHTML = `<option value="">-- Seleccione un grupo activo --</option>`;
+                sessionState = {
+                    groupKey: gKey,
+                    groupName: gName,
+                    members: [member],
+                    currentUser: member,
+                    startTime: Date.now(),
+                    status: "en_proceso",
+                    theory: { p1: {}, p2: {}, p3: {} },
+                    formFields: [],
+                    score: 0,
+                    teacherFeedback: "",
+                    pdfBase64: ""
+                };
 
-            snap.forEach((d) => {
-                const data = d.data();
-                const members = Array.isArray(data.integrantes) ? data.integrantes : [];
-                const isClosed = data.estado === "entregado" || data.estado === "cerrado_por_seguridad";
-                const isFull = members.length >= MAX_MEMBERS;
-                const opt = document.createElement("option");
-                opt.value = d.id;
-                opt.disabled = isClosed || isFull;
-                opt.textContent = `${data.codigo || d.id} [${members.length}/${MAX_MEMBERS} integrantes: ${members.join(", ")}]${isFull ? " (LLENO)" : ""}${isClosed ? " (FINALIZADO)" : ""}`;
-                select.appendChild(opt);
-            });
-        }
-
-        async function createGroup() {
-            const code = document.getElementById("create-group-code").value.trim();
-            const student = document.getElementById("create-student-select").value;
-            if (!code || !student) {
-                alert("Ingrese el código del grupo y seleccione su nombre.");
-                return;
-            }
-            if (!window.firebaseAvailable) {
-                alert("Firebase aún está inicializando. Intente de nuevo en un segundo.");
-                return;
+                const ref = await addDoc(collection(window.db, COLLECTION_NAME), {
+                    ...sessionState,
+                    createdAt: new Date().toISOString()
+                });
+                groupDocId = ref.id;
             }
 
-            const { doc, getDoc, setDoc } = window.firestoreApi;
-            const groupId = code.replace(/\s+/g, "_");
-            const refDoc = doc(window.db, COLLECTION_NAME, groupId);
-            const existing = await getDoc(refDoc);
+            enterExamWorkspace();
+        };
 
-            if (existing.exists()) {
-                alert("Ese código de grupo ya existe. Use otro nombre o únase desde la pestaña 'Unirse a Grupo Existente'.");
+        window.joinStartedGroupSession = async function() {
+            const docId = document.getElementById("join-started-group-select").value;
+            const member = document.getElementById("join-member-select").value;
+
+            if (!docId || !member) {
+                alert("Seleccione un grupo iniciado y su nombre de la lista.");
                 return;
             }
 
-            currentGroupId = groupId;
-            currentStudentName = student;
+            if (window.firebaseAvailable && window.db) {
+                const { doc, getDoc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+                const ref = doc(window.db, COLLECTION_NAME, docId);
+                const snap = await getDoc(ref);
+                if (!snap.exists()) return;
 
-            await setDoc(refDoc, {
-                codigo: code,
-                integrantes: [student],
-                estado: "en_progreso",
-                advertencias: 0,
-                ultimoInfractor: "",
-                remainingSeconds: 90 * 60,
-                teoria: {},
-                builders: {
-                    citas: { title: builders.citas.title, desc: builders.citas.desc, context: builders.citas.context, fields: [] },
-                    biblioteca: { title: builders.biblioteca.title, desc: builders.biblioteca.desc, context: builders.biblioteca.context, fields: [] }
-                },
-                actualizadoEn: Date.now()
-            });
+                const data = snap.data();
+                const updatedMembers = Array.from(new Set([...(data.members || []), member]));
+                await updateDoc(ref, { members: updatedMembers });
 
-            enterExamView(code, [student]);
-        }
-
-        async function joinGroup() {
-            const groupId = document.getElementById("select-existing-group").value;
-            const student = document.getElementById("join-student-select").value;
-            if (!groupId || !student) {
-                alert("Seleccione un grupo y su nombre.");
-                return;
+                groupDocId = docId;
+                sessionState = {
+                    ...sessionState,
+                    ...data,
+                    members: updatedMembers,
+                    currentUser: member
+                };
             }
 
-            const { doc, getDoc, updateDoc } = window.firestoreApi;
-            const refDoc = doc(window.db, COLLECTION_NAME, groupId);
-            const snap = await getDoc(refDoc);
-            if (!snap.exists()) {
-                alert("El grupo seleccionado no existe.");
-                return;
-            }
+            enterExamWorkspace();
+        };
 
-            const data = snap.data();
-            if (data.estado === "entregado" || data.estado === "cerrado_por_seguridad") {
-                alert("Este grupo ya finalizó o fue cerrado.");
-                return;
-            }
-
-            const currentMembers = Array.isArray(data.integrantes) ? data.integrantes : [];
-            const alreadyIn = currentMembers.includes(student);
-
-            if (!alreadyIn && currentMembers.length >= MAX_MEMBERS) {
-                alert(`Este grupo ya alcanzó el límite máximo de ${MAX_MEMBERS} estudiantes.`);
-                loadExistingGroups();
-                return;
-            }
-
-            const updatedMembers = alreadyIn ? currentMembers : [...currentMembers, student];
-            await updateDoc(refDoc, {
-                integrantes: updatedMembers,
-                actualizadoEn: Date.now()
-            });
-
-            currentGroupId = groupId;
-            currentStudentName = student;
-            enterExamView(data.codigo || groupId, updatedMembers);
-        }
-
-        function enterExamView(code, members) {
+        function enterExamWorkspace() {
             document.getElementById("view-setup").classList.add("hidden");
-            document.getElementById("view-teacher").classList.add("hidden");
             document.getElementById("view-exam").classList.remove("hidden");
             document.getElementById("header-timer-container").classList.remove("hidden");
+            document.getElementById("header-timer-container").classList.add("flex");
 
-            document.getElementById("active-group-label").textContent = code;
-            document.getElementById("active-members-label").textContent = members.join(", ");
-            document.getElementById("active-members-count").textContent = String(members.length);
-
-            mountBuilderUI("citas");
-            mountBuilderUI("biblioteca");
-            bindTheorySyncListeners();
-            subscribeToCurrentGroup();
+            updateHeaderGroupInfo();
             startTimer();
-            activateAntiCheat();
+            subscribeToGroupRealtime();
         }
 
-        // =====================================================================
-        // CONSTRUCTOR VISUAL TIPO WORDPRESS (INSTANCIAS 'citas' Y 'biblioteca')
-        // =====================================================================
-        function mountBuilderUI(bKey) {
-            const root = document.getElementById(`builder-root-${bKey}`);
-            if (!root) return;
-            const b = builders[bKey];
-
-            root.innerHTML = `
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                    <!-- Panel Izquierdo: Widgets -->
-                    <aside id="${bKey}-panel-blocks" class="lg:col-span-3 bg-white border border-slate-200 rounded-2xl p-4 space-y-4 shadow-sm">
-                        <div>
-                            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">Entorno Web</label>
-                            <select id="${bKey}-context-select" onchange="updateBuilderMeta('${bKey}', 'context', this.value)" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs outline-none">
-                                <option value="Intranet (Uso Interno / Operativo)">Intranet (Uso Interno)</option>
-                                <option value="Internet (Portal Web Público)">Internet (Portal Público)</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-2">Bloques de Entrada</p>
-                            <div class="grid grid-cols-2 gap-1.5 text-[11px] font-semibold">
-                                <button type="button" onclick="addBuilderField('${bKey}', 'text')" class="p-2.5 bg-slate-50 hover:bg-blue-50 border border-slate-200 rounded-xl flex flex-col items-center gap-1 cursor-pointer"><span>🔤</span><span>Texto</span></button>
-                                <button type="button" onclick="addBuilderField('${bKey}', 'number')" class="p-2.5 bg-slate-50 hover:bg-blue-50 border border-slate-200 rounded-xl flex flex-col items-center gap-1 cursor-pointer"><span>🔢</span><span>Número/ID</span></button>
-                                <button type="button" onclick="addBuilderField('${bKey}', 'email')" class="p-2.5 bg-slate-50 hover:bg-blue-50 border border-slate-200 rounded-xl flex flex-col items-center gap-1 cursor-pointer"><span>✉️</span><span>Correo/Tel</span></button>
-                                <button type="button" onclick="addBuilderField('${bKey}', 'date')" class="p-2.5 bg-slate-50 hover:bg-blue-50 border border-slate-200 rounded-xl flex flex-col items-center gap-1 cursor-pointer"><span>📅</span><span>Fecha/Hora</span></button>
-                                <button type="button" onclick="addBuilderField('${bKey}', 'select')" class="p-2.5 bg-slate-50 hover:bg-blue-50 border border-slate-200 rounded-xl flex flex-col items-center gap-1 cursor-pointer"><span>▾</span><span>Desplegable</span></button>
-                                <button type="button" onclick="addBuilderField('${bKey}', 'radio')" class="p-2.5 bg-slate-50 hover:bg-blue-50 border border-slate-200 rounded-xl flex flex-col items-center gap-1 cursor-pointer"><span>🔘</span><span>Opción Única</span></button>
-                                <button type="button" onclick="addBuilderField('${bKey}', 'checkbox')" class="p-2.5 bg-slate-50 hover:bg-blue-50 border border-slate-200 rounded-xl flex flex-col items-center gap-1 cursor-pointer"><span>☑️</span><span>Casillas</span></button>
-                                <button type="button" onclick="addBuilderField('${bKey}', 'textarea')" class="p-2.5 bg-slate-50 hover:bg-blue-50 border border-slate-200 rounded-xl flex flex-col items-center gap-1 cursor-pointer"><span>📝</span><span>Párrafo</span></button>
-                            </div>
-                        </div>
-
-                        <div>
-                            <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-2">Estructura y Salida</p>
-                            <div class="grid grid-cols-2 gap-1.5 text-[11px] font-semibold">
-                                <button type="button" onclick="addBuilderField('${bKey}', 'section')" class="p-2.5 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 rounded-xl flex flex-col items-center gap-1 cursor-pointer"><span>📑</span><span>Sección</span></button>
-                                <button type="button" onclick="addBuilderField('${bKey}', 'output_table')" class="p-2.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 rounded-xl flex flex-col items-center gap-1 cursor-pointer"><span>📊</span><span>Tabla Salida</span></button>
-                            </div>
-                        </div>
-                    </aside>
-
-                    <!-- Lienzo Central -->
-                    <div id="${bKey}-canvas-col" class="lg:col-span-6 bg-white border border-slate-200 rounded-2xl shadow-md overflow-hidden">
-                        <div class="${bKey === 'citas' ? 'bg-blue-900' : 'bg-emerald-900'} text-white p-5 space-y-1.5">
-                            <div class="flex justify-between items-center text-[10px]">
-                                <span id="${bKey}-badge-context" class="bg-white/15 px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider">${b.context}</span>
-                                <span class="opacity-80">Prototipo Web Interactivo</span>
-                            </div>
-                            <input type="text" id="${bKey}-title-input" value="${b.title}" oninput="updateBuilderMeta('${bKey}', 'title', this.value)"
-                                class="w-full bg-transparent border-b border-transparent hover:border-white/40 focus:border-white text-lg font-extrabold text-white outline-none">
-                            <input type="text" id="${bKey}-desc-input" value="${b.desc}" oninput="updateBuilderMeta('${bKey}', 'desc', this.value)"
-                                class="w-full bg-transparent border-b border-transparent hover:border-white/40 focus:border-white text-xs text-white/85 outline-none">
-                        </div>
-
-                        <form id="${bKey}-live-form" onsubmit="simulateBuilderReceipt(event, '${bKey}')" class="p-5 space-y-3">
-                            <div id="${bKey}-fields-list" class="space-y-2.5 min-h-[220px]"></div>
-
-                            <div class="pt-3 border-t border-slate-200 flex justify-between items-center">
-                                <button type="button" onclick="resetBuilderPreviewForm('${bKey}')" class="text-xs text-slate-500 hover:text-slate-800 font-semibold cursor-pointer">Limpiar prueba</button>
-                                <button type="submit" class="${bKey === 'citas' ? 'bg-blue-700 hover:bg-blue-800' : 'bg-emerald-700 hover:bg-emerald-800'} text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow cursor-pointer">
-                                    Probar Envío y Salida
-                                </button>
-                            </div>
-                        </form>
-
-                        <div id="${bKey}-receipt-box" class="hidden m-5 mt-0 p-4 bg-slate-50 border border-slate-300 rounded-xl space-y-2">
-                            <p class="text-xs font-bold text-slate-900">✅ Salida en Pantalla (Comprobante Generado):</p>
-                            <div id="${bKey}-receipt-body" class="text-xs text-slate-700 space-y-1 bg-white p-3 rounded-lg border border-slate-200"></div>
-                        </div>
-                    </div>
-
-                    <!-- Inspector Derecho -->
-                    <aside id="${bKey}-panel-inspector" class="lg:col-span-3 bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-sm">
-                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 border-b border-slate-200 pb-2">⚙️ Propiedades del Bloque</h4>
-                        <div id="${bKey}-inspector-empty" class="text-center py-10 text-slate-400 text-xs space-y-1">
-                            <p class="text-xl">👆</p>
-                            <p class="font-semibold text-slate-600">Haz clic en un bloque del lienzo</p>
-                            <p>Configura etiqueta, captura de origen y validación.</p>
-                        </div>
-                        <div id="${bKey}-inspector-form" class="hidden space-y-3 text-xs">
-                            <div>
-                                <label class="block font-bold text-slate-700 mb-1">Etiqueta visible:</label>
-                                <input type="text" id="${bKey}-prop-label" oninput="updateBuilderFieldProp('${bKey}', 'label', this.value)" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 outline-none">
-                            </div>
-                            <div id="${bKey}-grp-name">
-                                <label class="block font-bold text-slate-700 mb-1">Campo técnico (BD):</label>
-                                <input type="text" id="${bKey}-prop-name" oninput="updateBuilderFieldProp('${bKey}', 'name', this.value)" class="w-full font-mono bg-slate-50 border border-slate-300 rounded-lg p-2 outline-none">
-                            </div>
-                            <div id="${bKey}-grp-placeholder">
-                                <label class="block font-bold text-slate-700 mb-1">Texto guía / Formato:</label>
-                                <input type="text" id="${bKey}-prop-placeholder" oninput="updateBuilderFieldProp('${bKey}', 'placeholder', this.value)" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 outline-none">
-                            </div>
-                            <div id="${bKey}-grp-options" class="hidden">
-                                <label class="block font-bold text-slate-700 mb-1">Opciones / Columnas (coma):</label>
-                                <textarea id="${bKey}-prop-options" rows="2" oninput="updateBuilderFieldProp('${bKey}', 'options', this.value)" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 outline-none"></textarea>
-                            </div>
-                            <div id="${bKey}-grp-capture">
-                                <label class="block font-bold text-slate-700 mb-1">Captura de Origen:</label>
-                                <select id="${bKey}-prop-capture" onchange="updateBuilderFieldProp('${bKey}', 'capture', this.value)" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 outline-none">
-                                    <option value="Digitación manual en pantalla">Digitación manual en pantalla</option>
-                                    <option value="Documento físico / Cédula">Documento físico / Cédula</option>
-                                    <option value="Lector de Código de Barras / QR">Lector de Código de Barras / QR</option>
-                                    <option value="Autogenerado por el Sistema (PK)">Autogenerado por el Sistema (PK)</option>
-                                    <option value="Consulta desde Base de Datos (FK)">Consulta desde Base de Datos (FK)</option>
-                                </select>
-                            </div>
-                            <div id="${bKey}-grp-val" class="bg-blue-50/70 border border-blue-200 p-2.5 rounded-xl space-y-2">
-                                <label class="flex items-center gap-2 font-semibold text-blue-950 cursor-pointer">
-                                    <input type="checkbox" id="${bKey}-prop-required" onchange="updateBuilderFieldProp('${bKey}', 'required', this.checked)">
-                                    <span>Obligatorio (*)</span>
-                                </label>
-                                <div>
-                                    <label class="block text-slate-700 mb-1">Regla de validación:</label>
-                                    <input type="text" id="${bKey}-prop-rule" placeholder="Ej. Único, formato válido, fecha futura" oninput="updateBuilderFieldProp('${bKey}', 'rule', this.value)" class="w-full bg-white border border-slate-300 rounded-lg p-1.5 outline-none">
-                                </div>
-                            </div>
-                            <div class="flex gap-1.5 pt-1">
-                                <button type="button" onclick="moveBuilderField('${bKey}', -1)" class="flex-1 bg-slate-100 hover:bg-slate-200 py-1.5 rounded-lg font-bold cursor-pointer">↑</button>
-                                <button type="button" onclick="moveBuilderField('${bKey}', 1)" class="flex-1 bg-slate-100 hover:bg-slate-200 py-1.5 rounded-lg font-bold cursor-pointer">↓</button>
-                                <button type="button" onclick="deleteBuilderField('${bKey}')" class="flex-1 bg-red-50 hover:bg-red-100 text-red-700 py-1.5 rounded-lg font-bold cursor-pointer">🗑️</button>
-                            </div>
-                        </div>
-                    </aside>
-                </div>
-            `;
-
-            renderBuilderCanvas(bKey);
-            renderBuilderInspector(bKey);
-        }
-
-        function addBuilderField(bKey, type) {
-            const b = builders[bKey];
-            const defaults = {
-                text: { label: "Campo de Texto", name: "campo_texto", placeholder: "Escriba aquí...", capture: "Digitación manual en pantalla", required: true, rule: "Texto válido no vacío" },
-                number: { label: "Código / Identificador", name: "codigo_id", placeholder: "Ej. 001", capture: "Autogenerado por el Sistema (PK)", required: true, rule: "Numérico único" },
-                email: { label: "Correo / Contacto", name: "contacto", placeholder: "correo@ejemplo.com", capture: "Digitación manual en pantalla", required: true, rule: "Formato válido" },
-                date: { label: "Fecha y Hora", name: "fecha_hora", placeholder: "", capture: "Digitación manual en pantalla", required: true, rule: "Fecha y hora válida" },
-                select: { label: "Lista de Selección", name: "lista_opcion", placeholder: "", options: "Opción A, Opción B, Opción C", capture: "Consulta desde Base de Datos (FK)", required: true, rule: "Debe existir en catálogo" },
-                radio: { label: "Selección Única", name: "seleccion_unica", placeholder: "", options: "Opción 1, Opción 2", capture: "Digitación manual en pantalla", required: true, rule: "Selección obligatoria" },
-                checkbox: { label: "Verificación / Requisitos", name: "verificacion", placeholder: "", options: "Requisito 1, Requisito 2", capture: "Documento físico / Cédula", required: false, rule: "Verificación operativa" },
-                textarea: { label: "Observaciones / Detalle", name: "detalle", placeholder: "Ingrese detalles...", capture: "Digitación manual en pantalla", required: false, rule: "Máximo 300 caracteres" },
-                section: { label: "Nueva Sección del Formulario", name: "seccion", placeholder: "Descripción breve de esta sección", capture: "", required: false, rule: "" },
-                output_table: { label: "Tabla de Salida en Pantalla", name: "tabla_salida", placeholder: "", options: "ID, Titular, Fecha, Estado", capture: "Consulta desde Base de Datos (FK)", required: false, rule: "" }
-            };
-
-            const cfg = defaults[type] || defaults.text;
-            const item = {
-                id: createId(),
-                type,
-                label: cfg.label,
-                name: cfg.name,
-                placeholder: cfg.placeholder || "",
-                options: cfg.options || "",
-                capture: cfg.capture || "Digitación manual en pantalla",
-                required: Boolean(cfg.required),
-                rule: cfg.rule || ""
-            };
-
-            b.fields.push(item);
-            b.selectedId = item.id;
-            renderBuilderCanvas(bKey);
-            renderBuilderInspector(bKey);
-            scheduleSyncToFirestore();
-        }
-
-        function renderBuilderCanvas(bKey) {
-            const b = builders[bKey];
-            const list = document.getElementById(`${bKey}-fields-list`);
-            if (!list) return;
-
-            if (!b.fields || b.fields.length === 0) {
-                list.innerHTML = `
-                    <div class="border-2 border-dashed border-slate-300 rounded-xl p-8 text-center text-slate-400 text-xs space-y-1.5">
-                        <p class="text-xl">🧱</p>
-                        <p class="font-bold text-slate-600">Lienzo vacío (${bKey === 'citas' ? 'Citas Médicas' : 'Préstamos Biblioteca'})</p>
-                        <p>Añade bloques desde el panel izquierdo para construir el formulario.</p>
-                    </div>
-                `;
-                return;
-            }
-
-            list.innerHTML = "";
-            b.fields.forEach((f) => {
-                const isSelected = b.mode === "edit" && f.id === b.selectedId;
-                const card = document.createElement("div");
-                card.className = `rounded-xl p-3 transition ${
-                    b.mode === "edit"
-                        ? (isSelected ? "bg-blue-50/80 border-2 border-blue-600 cursor-pointer" : "bg-slate-50 border border-slate-200 hover:border-blue-400 cursor-pointer")
-                        : "bg-white border border-transparent p-1"
-                }`;
-
-                if (b.mode === "edit") {
-                    card.onclick = (e) => {
-                        e.stopPropagation();
-                        b.selectedId = f.id;
-                        renderBuilderCanvas(bKey);
-                        renderBuilderInspector(bKey);
-                    };
-                }
-
-                const req = f.required ? `<span class="text-red-600 font-bold ml-1">*</span>` : "";
-                const meta = b.mode === "edit"
-                    ? `<div class="flex flex-wrap justify-between items-center text-[10px] text-slate-400 mb-1 font-mono gap-1">
-                           <span>${f.name} • ${f.capture}</span>
-                           ${f.rule ? `<span class="text-blue-700 bg-blue-100 px-1.5 py-0.5 rounded">${f.rule}</span>` : ""}
-                       </div>`
-                    : "";
-
-                const opts = (f.options || "").split(",").map(o => o.trim()).filter(Boolean);
-                let body = "";
-
-                if (f.type === "section") {
-                    body = `<div class="border-b-2 border-slate-800 pb-1"><h4 class="text-xs font-extrabold text-slate-900">${f.label}</h4>${f.placeholder ? `<p class="text-[11px] text-slate-500">${f.placeholder}</p>` : ""}</div>`;
-                } else if (f.type === "output_table") {
-                    const cols = opts.length ? opts : ["ID", "Detalle", "Estado"];
-                    body = `
-                        <label class="block text-xs font-bold text-emerald-900 mb-1.5">📊 ${f.label}</label>
-                        <div class="overflow-x-auto border border-slate-200 rounded-lg">
-                            <table class="w-full text-left text-[11px]">
-                                <thead class="bg-slate-800 text-white"><tr>${cols.map(c => `<th class="px-2.5 py-1.5">${c}</th>`).join("")}</tr></thead>
-                                <tbody class="bg-white divide-y divide-slate-200"><tr>${cols.map((_, i) => `<td class="px-2.5 py-1.5 text-slate-500">${i === cols.length - 1 ? '<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-semibold">Vigente</span>' : 'Registro 01'}</td>`).join("")}</tr></tbody>
-                            </table>
-                        </div>
-                    `;
-                } else if (f.type === "select") {
-                    body = `
-                        <label class="block text-xs font-bold text-slate-700 mb-1">${f.label}${req}</label>
-                        <select name="${f.name}" ${f.required ? "required" : ""} class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs">
-                            <option value="">-- Seleccione --</option>
-                            ${opts.map(o => `<option value="${o}">${o}</option>`).join("")}
-                        </select>
-                    `;
-                } else if (f.type === "radio") {
-                    body = `
-                        <label class="block text-xs font-bold text-slate-700 mb-1">${f.label}${req}</label>
-                        <div class="flex flex-wrap gap-3">${opts.map(o => `<label class="flex items-center gap-1 text-xs"><input type="radio" name="${f.name}" value="${o}"><span>${o}</span></label>`).join("")}</div>
-                    `;
-                } else if (f.type === "checkbox") {
-                    body = `
-                        <label class="block text-xs font-bold text-slate-700 mb-1">${f.label}${req}</label>
-                        <div class="flex flex-wrap gap-3">${opts.map(o => `<label class="flex items-center gap-1 text-xs"><input type="checkbox" name="${f.name}" value="${o}"><span>${o}</span></label>`).join("")}</div>
-                    `;
-                } else if (f.type === "textarea") {
-                    body = `<label class="block text-xs font-bold text-slate-700 mb-1">${f.label}${req}</label><textarea name="${f.name}" rows="2" placeholder="${f.placeholder}" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs"></textarea>`;
-                } else {
-                    const t = f.type === "date" ? "datetime-local" : f.type;
-                    body = `<label class="block text-xs font-bold text-slate-700 mb-1">${f.label}${req}</label><input type="${t}" name="${f.name}" placeholder="${f.placeholder}" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs">`;
-                }
-
-                card.innerHTML = meta + body;
-                list.appendChild(card);
-            });
-        }
-
-        function renderBuilderInspector(bKey) {
-            const b = builders[bKey];
-            const empty = document.getElementById(`${bKey}-inspector-empty`);
-            const form = document.getElementById(`${bKey}-inspector-form`);
-            if (!empty || !form) return;
-
-            const f = b.fields.find(item => item.id === b.selectedId);
-            if (!f) {
-                empty.classList.remove("hidden");
-                form.classList.add("hidden");
-                return;
-            }
-
-            empty.classList.add("hidden");
-            form.classList.remove("hidden");
-
-            document.getElementById(`${bKey}-prop-label`).value = f.label;
-            document.getElementById(`${bKey}-prop-name`).value = f.name;
-            document.getElementById(`${bKey}-prop-placeholder`).value = f.placeholder;
-            document.getElementById(`${bKey}-prop-options`).value = f.options;
-            document.getElementById(`${bKey}-prop-capture`).value = f.capture;
-            document.getElementById(`${bKey}-prop-required`).checked = f.required;
-            document.getElementById(`${bKey}-prop-rule`).value = f.rule;
-
-            const hasOpts = ["select", "radio", "checkbox", "output_table"].includes(f.type);
-            document.getElementById(`${bKey}-grp-options`).classList.toggle("hidden", !hasOpts);
-            document.getElementById(`${bKey}-grp-placeholder`).classList.toggle("hidden", hasOpts || f.type === "date");
-            document.getElementById(`${bKey}-grp-val`).classList.toggle("hidden", f.type === "section" || f.type === "output_table");
-            document.getElementById(`${bKey}-grp-capture`).classList.toggle("hidden", f.type === "section");
-        }
-
-        function updateBuilderMeta(bKey, prop, val) {
-            builders[bKey][prop] = val;
-            if (prop === "context") {
-                const badge = document.getElementById(`${bKey}-badge-context`);
-                if (badge) badge.textContent = val;
-            }
-            scheduleSyncToFirestore();
-        }
-
-        function updateBuilderFieldProp(bKey, prop, val) {
-            const b = builders[bKey];
-            const f = b.fields.find(item => item.id === b.selectedId);
-            if (!f) return;
-            f[prop] = val;
-            renderBuilderCanvas(bKey);
-            scheduleSyncToFirestore();
-        }
-
-        function moveBuilderField(bKey, dir) {
-            const b = builders[bKey];
-            const idx = b.fields.findIndex(item => item.id === b.selectedId);
-            if (idx < 0 || idx + dir < 0 || idx + dir >= b.fields.length) return;
-            const tmp = b.fields[idx];
-            b.fields[idx] = b.fields[idx + dir];
-            b.fields[idx + dir] = tmp;
-            renderBuilderCanvas(bKey);
-            scheduleSyncToFirestore();
-        }
-
-        function deleteBuilderField(bKey) {
-            const b = builders[bKey];
-            b.fields = b.fields.filter(item => item.id !== b.selectedId);
-            b.selectedId = b.fields[0]?.id || null;
-            renderBuilderCanvas(bKey);
-            renderBuilderInspector(bKey);
-            scheduleSyncToFirestore();
-        }
-
-        function setBuilderPreview(bKey, mode) {
-            builders[bKey].mode = mode;
-            const blocks = document.getElementById(`${bKey}-panel-blocks`);
-            const insp = document.getElementById(`${bKey}-panel-inspector`);
-            const canvasCol = document.getElementById(`${bKey}-canvas-col`);
-            const btnEdit = document.getElementById(`${bKey}-mode-edit`);
-            const btnPrev = document.getElementById(`${bKey}-mode-preview`);
-
-            if (mode === "preview") {
-                blocks.classList.add("hidden");
-                insp.classList.add("hidden");
-                canvasCol.className = "lg:col-span-12 max-w-2xl mx-auto w-full bg-white border border-slate-200 rounded-2xl shadow-md overflow-hidden";
-                btnPrev.className = "px-3 py-1.5 rounded-lg bg-slate-900 text-white cursor-pointer";
-                btnEdit.className = "px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer";
-            } else {
-                blocks.classList.remove("hidden");
-                insp.classList.remove("hidden");
-                canvasCol.className = "lg:col-span-6 bg-white border border-slate-200 rounded-2xl shadow-md overflow-hidden";
-                btnEdit.className = `px-3 py-1.5 rounded-lg ${bKey === 'citas' ? 'bg-blue-700' : 'bg-emerald-700'} text-white cursor-pointer`;
-                btnPrev.className = "px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer";
-            }
-            renderBuilderCanvas(bKey);
-        }
-
-        function simulateBuilderReceipt(e, bKey) {
-            e.preventDefault();
-            const form = document.getElementById(`${bKey}-live-form`);
-            const box = document.getElementById(`${bKey}-receipt-box`);
-            const body = document.getElementById(`${bKey}-receipt-body`);
-            const fd = new FormData(form);
-
-            let html = `<p class="text-[11px] text-slate-500">Emitido: <strong>${new Date().toLocaleString()}</strong></p>`;
-            builders[bKey].fields.forEach(f => {
-                if (f.type === "section" || f.type === "output_table") return;
-                const vals = fd.getAll(f.name);
-                html += `<p><strong>${f.label}:</strong> ${vals.length ? vals.join(", ") : "<em>Sin dato</em>"}</p>`;
-            });
-            body.innerHTML = html;
-            box.classList.remove("hidden");
-        }
-
-        function resetBuilderPreviewForm(bKey) {
-            document.getElementById(`${bKey}-live-form`)?.reset();
-            document.getElementById(`${bKey}-receipt-box`)?.classList.add("hidden");
-        }
-
-        // =====================================================================
-        // SINCRONIZACIÓN COLABORATIVA EN TIEMPO REAL (FIRESTORE)
-        // =====================================================================
-        function collectTheoryAnswers() {
-            const teoria = {};
-            document.querySelectorAll(".sync-field").forEach((el) => {
-                if (el.dataset.key) teoria[el.dataset.key] = el.value;
-            });
-            document.querySelectorAll(".sync-radio:checked").forEach((r) => {
-                teoria[r.name] = r.value;
-            });
-            return teoria;
-        }
-
-        function bindTheorySyncListeners() {
-            document.querySelectorAll(".sync-field, .sync-radio").forEach((el) => {
-                el.addEventListener("input", () => scheduleSyncToFirestore());
-                el.addEventListener("change", () => scheduleSyncToFirestore());
-            });
-        }
-
-        function scheduleSyncToFirestore() {
-            if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
-            syncDebounceTimer = setTimeout(() => pushStateToFirestore(), 250);
-        }
-
-        async function pushStateToFirestore() {
-            if (!currentGroupId || !window.firebaseAvailable || isFinished) return;
-            const { doc, updateDoc } = window.firestoreApi;
-
-            await updateDoc(doc(window.db, COLLECTION_NAME, currentGroupId), {
-                teoria: collectTheoryAnswers(),
-                builders: {
-                    citas: {
-                        title: builders.citas.title,
-                        desc: builders.citas.desc,
-                        context: builders.citas.context,
-                        fields: builders.citas.fields
-                    },
-                    biblioteca: {
-                        title: builders.biblioteca.title,
-                        desc: builders.biblioteca.desc,
-                        context: builders.biblioteca.context,
-                        fields: builders.biblioteca.fields
-                    }
-                },
-                remainingSeconds,
-                actualizadoEn: Date.now()
-            });
-        }
-
-        function subscribeToCurrentGroup() {
-            if (!currentGroupId || !window.firebaseAvailable) return;
-            if (unsubscribeGroup) unsubscribeGroup();
-            const { doc, onSnapshot } = window.firestoreApi;
-
-            unsubscribeGroup = onSnapshot(doc(window.db, COLLECTION_NAME, currentGroupId), (snap) => {
-                if (!snap.exists()) return;
-                const data = snap.data();
-
-                if (Array.isArray(data.integrantes)) {
-                    document.getElementById("active-members-label").textContent = data.integrantes.join(", ");
-                    document.getElementById("active-members-count").textContent = String(data.integrantes.length);
-                }
-
-                if (typeof data.advertencias === "number") {
-                    warningsCount = data.advertencias;
-                    document.getElementById("tab-warnings").textContent = `Advertencias Grupo: ${warningsCount}/${MAX_WARNINGS}`;
-                }
-                if (data.ultimoInfractor) {
-                    document.getElementById("last-warning-by").textContent = `Última salida de pantalla: ${data.ultimoInfractor}`;
-                }
-
-                // Sincronizar Parte Teórica
-                const teoria = data.teoria || {};
-                document.querySelectorAll(".sync-field").forEach((el) => {
-                    const k = el.dataset.key;
-                    if (k && teoria[k] !== undefined && document.activeElement !== el && el.value !== teoria[k]) {
-                        el.value = teoria[k];
-                    }
-                });
-                document.querySelectorAll(".sync-radio").forEach((r) => {
-                    if (teoria[r.name] !== undefined) {
-                        r.checked = r.value === teoria[r.name];
-                    }
-                });
-
-                // Sincronizar Constructores Visuales entre dispositivos del grupo
-                if (data.builders) {
-                    ["citas", "biblioteca"].forEach((bKey) => {
-                        const remoteB = data.builders[bKey];
-                        if (!remoteB) return;
-                        builders[bKey].title = remoteB.title || builders[bKey].title;
-                        builders[bKey].desc = remoteB.desc || builders[bKey].desc;
-                        builders[bKey].context = remoteB.context || builders[bKey].context;
-                        builders[bKey].fields = Array.isArray(remoteB.fields) ? remoteB.fields : [];
-
-                        const titleInp = document.getElementById(`${bKey}-title-input`);
-                        if (titleInp && document.activeElement !== titleInp) titleInp.value = builders[bKey].title;
-                        const descInp = document.getElementById(`${bKey}-desc-input`);
-                        if (descInp && document.activeElement !== descInp) descInp.value = builders[bKey].desc;
-                        const ctxSel = document.getElementById(`${bKey}-context-select`);
-                        if (ctxSel) ctxSel.value = builders[bKey].context;
-                        const badge = document.getElementById(`${bKey}-badge-context`);
-                        if (badge) badge.textContent = builders[bKey].context;
-
-                        renderBuilderCanvas(bKey);
-                        renderBuilderInspector(bKey);
-                    });
-                }
-
-                // Si se cierra por seguridad (> 2 salidas) o se entrega desde otro dispositivo
-                if ((data.estado === "cerrado_por_seguridad" || data.estado === "entregado") && !isFinished) {
-                    finishExam(data.estado === "cerrado_por_seguridad", data.motivoCierre || "");
-                }
-            });
+        function updateHeaderGroupInfo() {
+            document.getElementById("header-group-label").textContent = `Grupo: ${sessionState.groupName} (${sessionState.currentUser})`;
+            document.getElementById("header-members-label").textContent = `Integrantes: ${(sessionState.members || []).join(", ")}`;
         }
 
         function startTimer() {
-            if (timerInterval) clearInterval(timerInterval);
-            timerInterval = setInterval(() => {
-                if (isFinished) return;
-                remainingSeconds = Math.max(0, remainingSeconds - 1);
-                const h = String(Math.floor(remainingSeconds / 3600)).padStart(2, "0");
-                const m = String(Math.floor((remainingSeconds % 3600) / 60)).padStart(2, "0");
-                const s = String(remainingSeconds % 60).padStart(2, "0");
-                document.getElementById("timer-display").textContent = `${h}:${m}:${s}`;
-                if (remainingSeconds === 0) {
-                    finishExam(false, "Tiempo reglamentario agotado.");
+            if (timerId) clearInterval(timerId);
+            const start = sessionState.startTime || Date.now();
+            timerId = setInterval(() => {
+                const elapsed = Math.floor((Date.now() - start) / 1000);
+                const rem = Math.max(0, DURATION_SECONDS - elapsed);
+                const hrs = String(Math.floor(rem / 3600)).padStart(2, "0");
+                const mins = String(Math.floor((rem % 3600) / 60)).padStart(2, "0");
+                const secs = String(rem % 60).padStart(2, "0");
+                document.getElementById("timer-display").textContent = `${hrs}:${mins}:${secs}`;
+                if (rem <= 0) {
+                    clearInterval(timerId);
+                    finishEvaluation();
                 }
             }, 1000);
         }
 
-        // Control anti-abandono: si salen más de 2 veces de la pantalla, se cierra la evaluación para todo el grupo
-        function activateAntiCheat() {
-            document.addEventListener("visibilitychange", async () => {
-                if (document.hidden && !isFinished && !isTeacherMode && currentGroupId && window.firebaseAvailable) {
-                    const nextWarnings = warningsCount + 1;
-                    const closed = nextWarnings > MAX_WARNINGS;
-                    const infractor = currentStudentName || "Integrante del grupo";
-                    const { doc, updateDoc } = window.firestoreApi;
+        window.switchExamTab = function(tab) {
+            const btnT = document.getElementById("eval-tab-theory");
+            const btnP = document.getElementById("eval-tab-practical");
+            const boxT = document.getElementById("tab-content-theory");
+            const boxP = document.getElementById("tab-content-practical");
 
-                    await updateDoc(doc(window.db, COLLECTION_NAME, currentGroupId), {
-                        advertencias: nextWarnings,
-                        ultimoInfractor: `${infractor} (${new Date().toLocaleTimeString()})`,
-                        estado: closed ? "cerrado_por_seguridad" : "en_progreso",
-                        motivoCierre: closed ? `Evaluación cerrada automáticamente: se superó el límite de 2 salidas de pantalla (último infractor: ${infractor}).` : "",
-                        actualizadoEn: Date.now()
-                    });
-                }
-            });
-        }
-
-        function buildConsolidatedPdfBlob(groupData) {
-            const { jsPDF } = window.jspdf;
-            const pdf = new jsPDF();
-            let y = 16;
-
-            pdf.setFontSize(14);
-            pdf.text("UNEFA - Evaluación Unidad 4: Entradas, Salidas y Prototipos", 14, y);
-            y += 8;
-            pdf.setFontSize(10);
-            pdf.text(`Grupo: ${groupData.codigo || currentGroupId || "N/A"}`, 14, y); y += 6;
-            pdf.text(`Integrantes: ${(groupData.integrantes || []).join(", ") || "N/A"}`, 14, y); y += 6;
-            pdf.text(`Estado: ${groupData.estado || "entregado"} | Advertencias: ${groupData.advertencias || 0}/${MAX_WARNINGS}`, 14, y); y += 8;
-
-            pdf.setFontSize(11);
-            pdf.text("1. PARTE TEÓRICA:", 14, y); y += 6;
-            pdf.setFontSize(9);
-            const teoria = groupData.teoria || {};
-            Object.entries(teoria).forEach(([k, v]) => {
-                if (y > 272) { pdf.addPage(); y = 16; }
-                const lines = pdf.splitTextToSize(`${k}: ${v}`, 180);
-                pdf.text(lines, 14, y);
-                y += lines.length * 4.5 + 2;
-            });
-
-            ["citas", "biblioteca"].forEach((bKey, idx) => {
-                if (y > 250) { pdf.addPage(); y = 16; }
-                y += 4;
-                pdf.setFontSize(11);
-                pdf.text(`${idx + 2}. PROTOTIPO VISUAL (${bKey === "citas" ? "CITAS MÉDICAS" : "PRÉSTAMOS BIBLIOTECA"}):`, 14, y);
-                y += 6;
-                pdf.setFontSize(9);
-                const bData = groupData.builders?.[bKey] || {};
-                pdf.text(`Título: ${bData.title || ""} | Entorno: ${bData.context || ""}`, 14, y);
-                y += 6;
-                (bData.fields || []).forEach((f, fIdx) => {
-                    if (y > 272) { pdf.addPage(); y = 16; }
-                    const line = `  ${fIdx + 1}. [${f.type}] ${f.label} (${f.name}) | Captura: ${f.capture || "N/A"} | Validación: ${f.rule || "N/A"}`;
-                    const lines = pdf.splitTextToSize(line, 180);
-                    pdf.text(lines, 14, y);
-                    y += lines.length * 4.5 + 1.5;
-                });
-            });
-
-            return pdf.output("blob");
-        }
-
-        async function finishExam(bySecurity = false, reason = "") {
-            if (isFinished) return;
-            isFinished = true;
-            if (timerInterval) clearInterval(timerInterval);
-
-            const payload = {
-                teoria: collectTheoryAnswers(),
-                builders: {
-                    citas: { title: builders.citas.title, desc: builders.citas.desc, context: builders.citas.context, fields: builders.citas.fields },
-                    biblioteca: { title: builders.biblioteca.title, desc: builders.biblioteca.desc, context: builders.biblioteca.context, fields: builders.biblioteca.fields }
-                },
-                estado: bySecurity ? "cerrado_por_seguridad" : "entregado",
-                motivoCierre: reason,
-                entregadoEn: Date.now(),
-                actualizadoEn: Date.now()
-            };
-
-            if (currentGroupId && window.firebaseAvailable) {
-                const { doc, getDoc, updateDoc } = window.firestoreApi;
-                const refDoc = doc(window.db, COLLECTION_NAME, currentGroupId);
-                await updateDoc(refDoc, payload);
-                const snap = await getDoc(refDoc);
-                const fullData = { ...(snap.data() || {}), ...payload };
-
-                generatedPdfBlob = buildConsolidatedPdfBlob(fullData);
-                if (window.storage && window.storageApi) {
-                    const { ref: sRef, uploadBytes, getDownloadURL } = window.storageApi;
-                    const fileRef = sRef(window.storage, `actas_u4/${currentGroupId}.pdf`);
-                    await uploadBytes(fileRef, generatedPdfBlob);
-                    const pdfUrl = await getDownloadURL(fileRef);
-                    await updateDoc(refDoc, { pdfUrl, pdfGeneradoEn: Date.now() });
-                }
+            if (tab === "theory") {
+                btnT.className = "flex-1 py-3 px-4 rounded-xl text-xs md:text-sm font-bold transition bg-blue-700 text-white shadow";
+                btnP.className = "flex-1 py-3 px-4 rounded-xl text-xs md:text-sm font-bold transition bg-slate-100 text-slate-700 hover:bg-slate-200";
+                boxT.classList.remove("hidden");
+                boxP.classList.add("hidden");
             } else {
-                generatedPdfBlob = buildConsolidatedPdfBlob({ codigo: currentGroupId, ...payload });
+                btnP.className = "flex-1 py-3 px-4 rounded-xl text-xs md:text-sm font-bold transition bg-blue-700 text-white shadow";
+                btnT.className = "flex-1 py-3 px-4 rounded-xl text-xs md:text-sm font-bold transition bg-slate-100 text-slate-700 hover:bg-slate-200";
+                boxP.classList.remove("hidden");
+                boxT.classList.add("hidden");
+                renderLiveFormPreview();
             }
+        };
 
-            document.getElementById("view-exam").classList.add("hidden");
-            document.getElementById("view-results").classList.remove("hidden");
-            document.getElementById("closure-notice").textContent = reason || "";
+        function attachTheoryListeners() {
+            document.querySelectorAll(".theory-sync").forEach((el) => {
+                el.addEventListener("input", () => syncChangesToFirebase());
+            });
+            document.querySelectorAll(".theory-radio").forEach((el) => {
+                el.addEventListener("change", () => syncChangesToFirebase());
+            });
         }
 
-        function downloadGeneratedPdf() {
-            if (!generatedPdfBlob) return;
-            const url = URL.createObjectURL(generatedPdfBlob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = `Acta_Unidad4_${currentGroupId || "Grupo"}.pdf`;
-            a.click();
-            URL.revokeObjectURL(url);
+        function collectTheoryData() {
+            const p1 = {};
+            document.querySelectorAll(".theory-sync[data-t^='p1_']").forEach((el) => {
+                p1[el.dataset.t] = el.value;
+            });
+
+            const p2 = {};
+            ["p2_1", "p2_2", "p2_3", "p2_4"].forEach((name) => {
+                const checked = document.querySelector(`input[name="${name}"]:checked`);
+                p2[name] = checked ? checked.value : "";
+            });
+
+            const p3 = {};
+            document.querySelectorAll(".theory-sync[data-t^='p3_']").forEach((el) => {
+                p3[el.dataset.t] = el.value;
+            });
+
+            return { p1, p2, p3 };
         }
 
-        // =====================================================================
-        // MÓDULO DOCENTE EN TIEMPO REAL + ACCESO AL PDF FINALIZADO
-        // =====================================================================
-        function openTeacherLogin() {
-            const pass = prompt("Ingrese la clave del módulo docente:");
-            if (pass === null) return;
-            if (pass.trim() !== "UNEFA2026") {
-                alert("Clave incorrecta.");
-                return;
-            }
+        window.addFormField = function(tag = "input", inputType = "date") {
+            sessionState.formFields.push({
+                id: "fld_" + Math.random().toString(36).substring(2, 8),
+                label: "",
+                tag: tag,
+                type: tag === "input" ? (inputType || "date") : (tag === "button" ? "submit" : ""),
+                name: "",
+                placeholder: "",
+                required: false,
+                options: tag === "select" ? "Medicina General, Pediatría, Cardiología, Traumatología" : ""
+            });
+            renderFieldBuilder();
+            renderLiveFormPreview();
+            syncChangesToFirebase();
+        };
 
-            isTeacherMode = true;
-            document.getElementById("view-setup").classList.add("hidden");
-            document.getElementById("view-exam").classList.add("hidden");
-            document.getElementById("view-results").classList.add("hidden");
-            document.getElementById("view-teacher").classList.remove("hidden");
+        window.removeFormField = function(id) {
+            sessionState.formFields = sessionState.formFields.filter((f) => f.id !== id);
+            renderFieldBuilder();
+            renderLiveFormPreview();
+            syncChangesToFirebase();
+        };
 
-            subscribeAllGroupsForTeacher();
-        }
-
-        function exitTeacherView() {
-            isTeacherMode = false;
-            if (unsubscribeAllGroups) unsubscribeAllGroups();
-            document.getElementById("view-teacher").classList.add("hidden");
-            document.getElementById("view-setup").classList.remove("hidden");
-        }
-
-        function subscribeAllGroupsForTeacher() {
-            if (!window.firebaseAvailable) return;
-            if (unsubscribeAllGroups) unsubscribeAllGroups();
-            const { collection, onSnapshot } = window.firestoreApi;
-
-            unsubscribeAllGroups = onSnapshot(collection(window.db, COLLECTION_NAME), (snap) => {
-                teacherGroupsCache = {};
-                snap.forEach((d) => {
-                    teacherGroupsCache[d.id] = d.data();
-                });
-                renderTeacherGroupList();
-                if (selectedTeacherGroupId && teacherGroupsCache[selectedTeacherGroupId]) {
-                    renderTeacherInspector(selectedTeacherGroupId);
+        window.updateFormFieldProp = function(id, prop, val) {
+            const item = sessionState.formFields.find((f) => f.id === id);
+            if (!item) return;
+            item[prop] = val;
+            if (prop === "tag") {
+                if (val === "input" && !["date", "tel", "email", "radio"].includes(item.type)) {
+                    item.type = "date";
+                } else if (val === "button") {
+                    item.type = "submit";
+                } else if (val !== "input" && val !== "button") {
+                    item.type = "";
                 }
-            });
-        }
+                renderFieldBuilder();
+            }
+            renderLiveFormPreview();
+            syncChangesToFirebase();
+        };
 
-        function renderTeacherGroupList() {
-            const listEl = document.getElementById("teacher-groups-list");
-            const ids = Object.keys(teacherGroupsCache);
-            document.getElementById("teacher-total-groups").textContent = String(ids.length);
-
-            let pdfTotal = 0;
-            ids.forEach((id) => {
-                if (teacherGroupsCache[id]?.pdfUrl) pdfTotal++;
-            });
-            document.getElementById("teacher-total-pdfs").textContent = String(pdfTotal);
-
-            if (ids.length === 0) {
-                listEl.innerHTML = `<p class="text-xs text-slate-500 bg-slate-50 p-4 rounded-xl border border-slate-200">Aún no hay grupos registrados.</p>`;
+        function renderFieldBuilder() {
+            const list = document.getElementById("form-builder-list");
+            if (!sessionState.formFields.length) {
+                list.innerHTML = '<p class="text-xs text-slate-400 italic">Aún no se han agregado campos al formulario. Usa los botones superiores (+ input, + select, + textarea, + button).</p>';
                 return;
             }
 
-            listEl.innerHTML = "";
-            ids.forEach((id) => {
-                const g = teacherGroupsCache[id];
-                const isSelected = selectedTeacherGroupId === id;
-                const hasPdf = Boolean(g.pdfUrl);
-                const members = g.integrantes || [];
-                const btn = document.createElement("button");
-                btn.type = "button";
-                btn.className = `w-full text-left p-3.5 rounded-xl border transition cursor-pointer ${
-                    isSelected ? "bg-blue-50 border-blue-600" : "bg-white border-slate-200 hover:border-slate-300"
-                }`;
-                btn.onclick = () => {
-                    selectedTeacherGroupId = id;
-                    renderTeacherGroupList();
-                    renderTeacherInspector(id);
-                };
-                btn.innerHTML = `
-                    <div class="flex justify-between items-center gap-2">
-                        <span class="font-mono text-xs font-bold text-blue-900">${g.codigo || id} (${members.length}/${MAX_MEMBERS})</span>
-                        <span class="text-[11px] px-2 py-0.5 rounded-full ${
-                            hasPdf ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
-                        }">${hasPdf ? "PDF listo" : (g.estado || "en_progreso")}</span>
+            list.innerHTML = sessionState.formFields.map((f) => {
+                const isInput = f.tag === "input";
+                const isSelect = f.tag === "select";
+                const isButton = f.tag === "button";
+
+                return `
+                    <div class="bg-slate-50 border border-slate-300 rounded-xl p-3.5 space-y-2.5 text-xs">
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                            <div class="sm:col-span-2">
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase">Campo</label>
+                                <select onchange="updateFormFieldProp('${f.id}', 'tag', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 font-semibold">
+                                    <option value="input" ${f.tag === "input" ? "selected" : ""}>input</option>
+                                    <option value="select" ${f.tag === "select" ? "selected" : ""}>select</option>
+                                    <option value="textarea" ${f.tag === "textarea" ? "selected" : ""}>textarea</option>
+                                    <option value="button" ${f.tag === "button" ? "selected" : ""}>button</option>
+                                </select>
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase">type</label>
+                                ${isInput ? `
+                                    <select onchange="updateFormFieldProp('${f.id}', 'type', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
+                                        <option value="date" ${f.type === "date" ? "selected" : ""}>date</option>
+                                        <option value="tel" ${f.type === "tel" ? "selected" : ""}>tel</option>
+                                        <option value="email" ${f.type === "email" ? "selected" : ""}>email</option>
+                                        <option value="radio" ${f.type === "radio" ? "selected" : ""}>radio</option>
+                                    </select>
+                                ` : isButton ? `
+                                    <select onchange="updateFormFieldProp('${f.id}', 'type', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
+                                        <option value="submit" ${f.type === "submit" ? "selected" : ""}>submit</option>
+                                        <option value="button" ${f.type === "button" ? "selected" : ""}>button</option>
+                                        <option value="reset" ${f.type === "reset" ? "selected" : ""}>reset</option>
+                                    </select>
+                                ` : `
+                                    <input type="text" value="N/A" disabled class="w-full bg-slate-200 border border-slate-300 rounded px-2 py-1.5 text-slate-500">
+                                `}
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase">Etiqueta visible</label>
+                                <input type="text" value="${f.label || ""}" oninput="updateFormFieldProp('${f.id}', 'label', this.value)" placeholder="Ej. Cédula_Paciente" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase">name=""</label>
+                                <input type="text" value="${f.name || ""}" oninput="updateFormFieldProp('${f.id}', 'name', this.value)" placeholder="Ej. cedula_paciente" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 font-mono">
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase">placeholder</label>
+                                <input type="text" value="${f.placeholder || ""}" oninput="updateFormFieldProp('${f.id}', 'placeholder', this.value)" placeholder="Ej. V-12345678" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
+                            </div>
+
+                            <div class="sm:col-span-1 flex flex-col items-center">
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase">required</label>
+                                <input type="checkbox" ${f.required ? "checked" : ""} onchange="updateFormFieldProp('${f.id}', 'required', this.checked)" class="mt-1.5 w-4 h-4">
+                            </div>
+
+                            <div class="sm:col-span-1 text-right pt-3">
+                                <button type="button" onclick="removeFormField('${f.id}')" class="text-red-600 hover:text-red-800 font-bold px-1">🗑</button>
+                            </div>
+                        </div>
+
+                        ${isSelect ? `
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase">Opciones del select (separadas por coma)</label>
+                                <input type="text" value="${f.options || ""}" oninput="updateFormFieldProp('${f.id}', 'options', this.value)" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5">
+                            </div>
+                        ` : ""}
                     </div>
-                    <p class="text-xs text-slate-700 mt-1 truncate">${members.join(", ") || "Sin integrantes"}</p>
-                    <p class="text-[10px] text-slate-500 mt-0.5">Advertencias: ${g.advertencias || 0}/${MAX_WARNINGS}</p>
                 `;
-                listEl.appendChild(btn);
+            }).join("");
+        }
+
+        function renderLiveFormPreview() {
+            const container = document.getElementById("live-form-fields");
+            if (!sessionState.formFields.length) {
+                container.innerHTML = '<p class="text-slate-400 italic col-span-full">El formulario aparecerá aquí a medida que agregues campos.</p>';
+                return;
+            }
+
+            container.innerHTML = sessionState.formFields.map((f) => {
+                const reqAttr = f.required ? "required" : "";
+                const reqBadge = f.required ? ' <span class="text-red-600 font-bold">*</span>' : "";
+                const nameAttr = f.name ? `name="${f.name}"` : "";
+                const phAttr = f.placeholder ? `placeholder="${f.placeholder}"` : "";
+                const lbl = f.label || f.name || f.tag;
+
+                if (f.tag === "input") {
+                    if (f.type === "radio") {
+                        return `
+                            <div class="bg-white border border-slate-200 rounded-lg p-3 space-y-1">
+                                <label class="font-bold text-slate-700">${lbl}${reqBadge}</label>
+                                <label class="flex items-center gap-2 pt-1">
+                                    <input type="radio" ${nameAttr} ${reqAttr} value="${f.placeholder || "Opción 1"}">
+                                    <span>${f.placeholder || "Opción"}</span>
+                                </label>
+                            </div>
+                        `;
+                    }
+                    return `
+                        <div class="bg-white border border-slate-200 rounded-lg p-3 space-y-1">
+                            <label class="block font-bold text-slate-700">${lbl}${reqBadge}</label>
+                            <input type="${f.type || "date"}" ${nameAttr} ${phAttr} ${reqAttr} class="w-full border border-slate-300 rounded px-2.5 py-1.5">
+                        </div>
+                    `;
+                }
+
+                if (f.tag === "select") {
+                    const opts = (f.options || "").split(",").map((s) => s.trim()).filter(Boolean);
+                    return `
+                        <div class="bg-white border border-slate-200 rounded-lg p-3 space-y-1">
+                            <label class="block font-bold text-slate-700">${lbl}${reqBadge}</label>
+                            <select ${nameAttr} ${reqAttr} class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                                <option value="">-- Seleccione --</option>
+                                ${opts.map((o) => `<option value="${o}">${o}</option>`).join("")}
+                            </select>
+                        </div>
+                    `;
+                }
+
+                if (f.tag === "textarea") {
+                    return `
+                        <div class="bg-white border border-slate-200 rounded-lg p-3 space-y-1 md:col-span-2">
+                            <label class="block font-bold text-slate-700">${lbl}${reqBadge}</label>
+                            <textarea ${nameAttr} ${phAttr} ${reqAttr} rows="2" class="w-full border border-slate-300 rounded px-2.5 py-1.5"></textarea>
+                        </div>
+                    `;
+                }
+
+                if (f.tag === "button") {
+                    return `
+                        <div class="md:col-span-2 pt-1">
+                            <button type="${f.type || "submit"}" ${nameAttr} class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-5 py-2.5 rounded-xl transition shadow">
+                                ${lbl || "Registrar Cita"}
+                            </button>
+                        </div>
+                    `;
+                }
+
+                return "";
+            }).join("");
+        }
+
+        window.handlePreviewFormSubmit = function(event) {
+            event.preventDefault();
+            const form = event.target;
+            const entry = {};
+            const cols = [];
+
+            sessionState.formFields.forEach((f) => {
+                if (f.tag === "button") return;
+                const colName = f.name || f.label || f.id;
+                cols.push(colName);
+                if (f.tag === "input" && f.type === "radio") {
+                    const checked = form.querySelector(`input[type="radio"][name="${f.name}"]:checked`);
+                    entry[colName] = checked ? checked.value : "";
+                } else {
+                    const el = form.elements[f.name];
+                    entry[colName] = el ? el.value : "";
+                }
+            });
+
+            dailyAppointments.push(entry);
+            renderClinicOutput(cols, entry);
+        };
+
+        function renderClinicOutput(cols, latestEntry) {
+            const panel = document.getElementById("clinic-output-panel");
+            panel.classList.remove("hidden");
+            document.getElementById("receipt-timestamp").textContent = new Date().toLocaleString();
+
+            document.getElementById("receipt-details").innerHTML = Object.entries(latestEntry).map(([k, v]) => `
+                <div class="bg-white border border-blue-100 rounded p-2"><strong>${k}:</strong> ${v || "-"}</div>
+            `).join("");
+
+            const uniqueCols = Array.from(new Set(cols));
+            document.getElementById("daily-quotes-head").innerHTML = uniqueCols.map((c) => `<th class="p-2">${c}</th>`).join("");
+            document.getElementById("daily-quotes-body").innerHTML = dailyAppointments.map((row) => `
+                <tr>${uniqueCols.map((c) => `<td class="p-2">${row[c] || ""}</td>`).join("")}</tr>
+            `).join("");
+        }
+
+        async function syncChangesToFirebase() {
+            if (isApplyingRemote || !window.firebaseAvailable || !window.db || !groupDocId) return;
+            sessionState.theory = collectTheoryData();
+
+            try {
+                const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+                await updateDoc(doc(window.db, COLLECTION_NAME, groupDocId), {
+                    theory: sessionState.theory,
+                    formFields: sessionState.formFields
+                });
+            } catch (e) {
+                console.error("Error sincronizando:", e);
+            }
+        }
+
+        function subscribeToGroupRealtime() {
+            if (!window.firebaseAvailable || !window.db || !groupDocId) return;
+            if (unsubscribeDoc) unsubscribeDoc();
+
+            import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js").then(({ doc, onSnapshot }) => {
+                unsubscribeDoc = onSnapshot(doc(window.db, COLLECTION_NAME, groupDocId), (snap) => {
+                    if (!snap.exists()) return;
+                    const data = snap.data();
+                    sessionState = { ...sessionState, ...data };
+                    updateHeaderGroupInfo();
+
+                    if (data.status === "finalizado") {
+                        showFinalResults(data.score || 0);
+                        return;
+                    }
+
+                    const active = document.activeElement;
+                    const typing = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT");
+                    if (!typing) {
+                        isApplyingRemote = true;
+                        applyRemoteTheory(data.theory || {});
+                        sessionState.formFields = data.formFields || [];
+                        renderFieldBuilder();
+                        renderLiveFormPreview();
+                        isApplyingRemote = false;
+                    }
+                });
             });
         }
 
-        function renderTeacherInspector(id) {
-            const g = teacherGroupsCache[id];
-            if (!g) return;
+        function applyRemoteTheory(theory) {
+            const p1 = theory.p1 || {};
+            Object.entries(p1).forEach(([k, val]) => {
+                const el = document.querySelector(`.theory-sync[data-t="${k}"]`);
+                if (el && el.value !== val) el.value = val;
+            });
 
-            document.getElementById("teacher-empty-state").classList.add("hidden");
-            const insp = document.getElementById("teacher-inspector");
-            insp.classList.remove("hidden");
+            const p2 = theory.p2 || {};
+            Object.entries(p2).forEach(([name, val]) => {
+                if (val) {
+                    const r = document.querySelector(`input[name="${name}"][value="${val}"]`);
+                    if (r) r.checked = true;
+                }
+            });
 
-            document.getElementById("t-group-code").textContent = g.codigo || id;
-            document.getElementById("t-group-status").textContent = `${g.estado || "en_progreso"} • Adv: ${g.advertencias || 0}/${MAX_WARNINGS}`;
-            document.getElementById("t-group-members").textContent = `Integrantes (${(g.integrantes || []).length}/${MAX_MEMBERS}): ${(g.integrantes || []).join(", ") || "---"}`;
-
-            const pdfStatus = document.getElementById("t-pdf-status");
-            const pdfLink = document.getElementById("t-pdf-link");
-            if (g.pdfUrl) {
-                pdfStatus.textContent = "PDF disponible:";
-                pdfLink.href = g.pdfUrl;
-                pdfLink.classList.remove("hidden");
-            } else {
-                pdfStatus.textContent = "PDF pendiente de finalización";
-                pdfLink.classList.add("hidden");
-            }
-
-            const detail = document.getElementById("t-live-detail");
-            const teoria = g.teoria || {};
-            const citasFields = g.builders?.citas?.fields || [];
-            const bibFields = g.builders?.biblioteca?.fields || [];
-
-            detail.innerHTML = `
-                <div class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2">
-                    <h4 class="font-bold text-blue-900">📘 1. Respuestas Teóricas en Vivo</h4>
-                    ${Object.keys(teoria).length === 0 ? '<p class="text-slate-400">Sin respuestas aún.</p>' : Object.entries(teoria).map(([k, v]) => `<p><strong class="font-mono text-slate-600">${k}:</strong> ${v || "<em>Vacío</em>"}</p>`).join("")}
-                </div>
-
-                <div class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2">
-                    <h4 class="font-bold text-blue-900">🏥 2. Prototipo Citas Médicas (${citasFields.length} bloques)</h4>
-                    ${citasFields.length === 0 ? '<p class="text-slate-400">Lienzo vacío.</p>' : citasFields.map((f, i) => `<p>${i + 1}. <strong>[${f.type}]</strong> ${f.label} <span class="text-slate-500">(${f.capture} | ${f.rule || "sin regla"})</span></p>`).join("")}
-                </div>
-
-                <div class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2">
-                    <h4 class="font-bold text-emerald-900">📚 3. Prototipo Préstamos Biblioteca (${bibFields.length} bloques)</h4>
-                    ${bibFields.length === 0 ? '<p class="text-slate-400">Lienzo vacío.</p>' : bibFields.map((f, i) => `<p>${i + 1}. <strong>[${f.type}]</strong> ${f.label} <span class="text-slate-500">(${f.capture} | ${f.rule || "sin regla"})</span></p>`).join("")}
-                </div>
-            `;
+            const p3 = theory.p3 || {};
+            Object.entries(p3).forEach(([k, val]) => {
+                const el = document.querySelector(`.theory-sync[data-t="${k}"]`);
+                if (el && el.value !== val) el.value = val;
+            });
         }
 
-        populateStudentSelects();
-    </script>
-</body>
-</html>
+        function calculateScore() {
+            const t = collectTheoryData();
+            let pts = 0;
+
+            const p1Checks = [
+                (t.p1.p1_1 || "").toLowerCase().includes("captura"),
+                (t.p1.p1_2 || "").toLowerCase().includes("prototipo"),
+                (t.p1.p1_3 || "").toLowerCase().includes("intranet"),
+                (t.p1.p1
