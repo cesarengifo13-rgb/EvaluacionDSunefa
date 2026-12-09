@@ -670,7 +670,6 @@
             return lines.join("\n");
         }
 
-        // --- CONTROL DE SALIDA DE PANTALLA DEL GRUPO (MÁX. 2 SALIDAS) ---
         function attachExitListeners() {
             if (exitGuardAttached) return;
             exitGuardAttached = true;
@@ -713,7 +712,6 @@
             }
         }
 
-        // --- MÓDULO PROFESOR (CLAVE: t2ds2026) ---
         window.openTeacherLoginModal = function() {
             if (teacherAuthenticated) {
                 showTeacherDashboard();
@@ -919,7 +917,6 @@
             buildPDFDocument(selectedTeacherGroupData, true).save(`Taller2_Correccion_${safeName}.pdf`);
         };
 
-        // --- ACCESO Y LÓGICA DEL ESTUDIANTE ---
         window.switchEntryMode = function(mode) {
             const tabStart = document.getElementById("tab-start-group");
             const tabJoin = document.getElementById("tab-join-group");
@@ -1428,10 +1425,6 @@
             });
         }
 
-        // Corrección automática de la Parte Teórica (Máx. 15 puntos):
-        // Parte I: 5 preguntas x 1 pt = 5 pts
-        // Parte II: 4 preguntas x 1 pt = 4 pts
-        // Parte III: p3_1 = 2 pts, p3_2 = 2 pts, p3_3 = 1 pt, p3_4 = 1 pt = 6 pts
         function calculateTheoryScoreFromData(t) {
             const p1 = t.p1 || {};
             const p2 = t.p2 || {};
@@ -1559,6 +1552,7 @@
 
             const t = data.theory || {};
 
+            // I PARTE: COMPLETACIÓN
             ensureSpace(14);
             pdf.setFont("helvetica", "bold");
             pdf.setFontSize(11);
@@ -1581,6 +1575,7 @@
                 y = drawBoldUnderlinedText(pdf, `Respuesta: ${ans || "(Sin respuesta)"}`, 26, y, 166, 4.8) + 2.5;
             });
 
+            // II PARTE: SELECCIÓN SIMPLE
             ensureSpace(14);
             pdf.setFont("helvetica", "bold");
             pdf.setFontSize(11);
@@ -1603,6 +1598,7 @@
                 y = drawBoldUnderlinedText(pdf, `Seleccionada: ${selLabel}`, 26, y, 166, 4.8) + 2.5;
             });
 
+            // III PARTE: DESARROLLO
             ensureSpace(14);
             pdf.setFont("helvetica", "bold");
             pdf.setFontSize(11);
@@ -1624,84 +1620,105 @@
                 y = drawBoldUnderlinedText(pdf, `Respuesta: ${ans || "(Sin respuesta)"}`, 26, y, 166, 4.8) + 3;
             });
 
+            // IV PARTE: EJERCICIO PRÁCTICO — VISTA DEL FORMULARIO + CÓDIGO DEL FORMULARIO
+            const fields = data.formFields || [];
+
             ensureSpace(16);
             pdf.setFont("helvetica", "bold");
             pdf.setFontSize(11);
             pdf.text("IV PARTE: EJERCICIO PRÁCTICO — FORMULARIO WEB (5 Pts)", 20, y);
-            y += 6;
-            pdf.setFontSize(9);
-            pdf.setFont("helvetica", "normal");
+            y += 7;
 
-            const fields = data.formFields || [];
-            if (!fields.length) {
-                ensureSpace(8);
-                pdf.text("Sin campos agregados en el formulario.", 22, y);
-                y += 6;
-            } else {
-                fields.forEach((f) => {
-                    ensureSpace(7);
-                    const posLabel = f.placement === "next_line" ? "Línea siguiente" : "Al costado";
-                    const fLines = pdf.splitTextToSize(
-                        `- <${f.tag}${f.type ? ` type="${f.type}"` : ""}> etiqueta="${f.label || ""}" name="${f.name || ""}" placeholder="${f.placeholder || ""}" required=${Boolean(f.required)} [${posLabel}]`,
-                        170
-                    );
-                    pdf.text(fLines, 22, y);
-                    y += fLines.length * 4.6 + 1.5;
-                });
-            }
-
+            // 1) VISTA DEL FORMULARIO
             ensureSpace(14);
-            y += 3;
             pdf.setFont("helvetica", "bold");
-            pdf.setFontSize(10);
-            pdf.text("Vista del Formulario:", 20, y);
-            y += 5.5;
-            pdf.setFontSize(8.8);
+            pdf.setFontSize(10.5);
+            pdf.text("1. Vista del Formulario:", 20, y);
+            y += 6;
 
             const rows = groupFieldsIntoRows(fields);
             if (!rows.length) {
-                ensureSpace(7);
+                ensureSpace(10);
+                pdf.setDrawColor(180, 190, 205);
+                pdf.rect(22, y - 3.5, 168, 9);
                 pdf.setFont("helvetica", "normal");
-                pdf.text("[Vista vacía — sin campos]", 24, y);
-                y += 6;
+                pdf.setFontSize(9);
+                pdf.text("[Vista del formulario vacía — no se agregaron campos]", 25, y + 2);
+                y += 12;
             } else {
                 rows.forEach((rowFields, rIdx) => {
-                    ensureSpace(11);
-                    pdf.setDrawColor(180, 190, 205);
-                    pdf.rect(22, y - 3.5, 168, 8.5);
+                    const colCount = rowFields.length;
+                    const cellW = 168 / colCount;
+
+                    ensureSpace(18);
                     pdf.setFont("helvetica", "bold");
-                    const rowSummary = rowFields.map((f) => {
+                    pdf.setFontSize(8.5);
+                    pdf.setTextColor(71, 85, 105);
+                    pdf.text(`Fila ${rIdx + 1}`, 22, y);
+                    pdf.setTextColor(15, 23, 42);
+                    y += 4.5;
+
+                    rowFields.forEach((f, cIdx) => {
+                        const xBox = 22 + cIdx * cellW;
+                        const wBox = cellW - (cIdx < colCount - 1 ? 2 : 0);
                         const lbl = f.label || f.name || f.tag;
-                        const req = f.required ? "*" : "";
-                        const control = f.tag === "select" ? `[select: ${f.options || ""}]`
-                            : f.tag === "textarea" ? `[textarea: ${f.placeholder || ""}]`
-                            : f.tag === "button" ? `[button: ${lbl}]`
-                            : `[${f.type || "text"}: ${f.placeholder || ""}]`;
-                        return `${lbl}${req} ${control}`;
-                    }).join("   |   ");
-                    const vLines = pdf.splitTextToSize(`Fila ${rIdx + 1}: ${rowSummary}`, 164);
-                    pdf.text(vLines, 24, y + 1.5);
-                    y += Math.max(9.5, vLines.length * 4.4 + 4);
+                        const reqMark = f.required ? " *" : "";
+
+                        pdf.setDrawColor(148, 163, 184);
+                        pdf.setFillColor(248, 250, 252);
+                        pdf.rect(xBox, y - 3, wBox, 13, "FD");
+
+                        pdf.setFont("helvetica", "bold");
+                        pdf.setFontSize(8.2);
+                        const headerTxt = pdf.splitTextToSize(`${lbl}${reqMark}`, wBox - 4);
+                        pdf.text(headerTxt[0] || "", xBox + 2, y + 1.2);
+
+                        pdf.setFont("helvetica", "normal");
+                        pdf.setFontSize(7.8);
+                        let controlDesc = "";
+                        if (f.tag === "select") {
+                            controlDesc = `[select: ${f.options || "Opciones"}]`;
+                        } else if (f.tag === "textarea") {
+                            controlDesc = `[textarea: ${f.placeholder || "Área de texto"}]`;
+                        } else if (f.tag === "button") {
+                            controlDesc = `[button (${f.type || "submit"}): ${lbl}]`;
+                        } else {
+                            controlDesc = `[input (${f.type || "text"}): ${f.placeholder || ""}]`;
+                        }
+                        const ctrlLines = pdf.splitTextToSize(controlDesc, wBox - 4);
+                        pdf.text(ctrlLines[0] || "", xBox + 2, y + 6.5);
+                    });
+
+                    y += 16;
                 });
             }
 
-            ensureSpace(14);
-            y += 3;
+            // 2) CÓDIGO DEL FORMULARIO
+            ensureSpace(16);
+            y += 2;
             pdf.setFont("helvetica", "bold");
-            pdf.setFontSize(10);
-            pdf.text("Código HTML del Formulario:", 20, y);
-            y += 5.5;
-            pdf.setFont("courier", "normal");
-            pdf.setFontSize(8.2);
+            pdf.setFontSize(10.5);
+            pdf.text("2. Código HTML del Formulario:", 20, y);
+            y += 6;
 
             const codeLines = buildFormHTMLCode(fields).split("\n");
+            const codeHeight = Math.min(90, Math.max(14, codeLines.length * 4.5 + 6));
+            pdf.setDrawColor(15, 23, 42);
+            pdf.setFillColor(15, 23, 42);
+            pdf.setFont("courier", "normal");
+            pdf.setFontSize(8.2);
+            pdf.setTextColor(110, 231, 183);
+
             codeLines.forEach((cLine) => {
-                ensureSpace(6);
-                const wrappedCode = pdf.splitTextToSize(cLine, 168);
-                pdf.text(wrappedCode, 22, y);
-                y += wrappedCode.length * 4.2;
+                const wrappedCode = pdf.splitTextToSize(cLine, 164);
+                wrappedCode.forEach((wLine) => {
+                    ensureSpace(6);
+                    pdf.text(wLine, 24, y);
+                    y += 4.5;
+                });
             });
 
+            pdf.setTextColor(15, 23, 42);
             pdf.setFont("helvetica", "normal");
             return pdf;
         }
