@@ -254,8 +254,9 @@
 
         <!-- VISTA 2: EVALUACIÓN CON DOS PESTAÑAS -->
         <section id="view-exam" class="hidden space-y-6">
-            <div class="bg-amber-50 border border-amber-300 rounded-xl px-4 py-2.5 text-xs text-amber-950 flex justify-between items-center">
+            <div class="bg-amber-50 border border-amber-300 rounded-xl px-4 py-2.5 text-xs text-amber-950 flex flex-wrap justify-between items-center gap-2">
                 <span><strong>Aviso de control:</strong> No salga de la pantalla de evaluación. Si el grupo supera <strong>2 salidas</strong>, la prueba se cerrará automáticamente.</span>
+                <span id="realtime-sync-indicator" class="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-semibold">🔄 Sincronización grupal activa</span>
             </div>
 
             <div class="bg-white border border-slate-200 rounded-2xl p-3 shadow flex flex-col sm:flex-row gap-2">
@@ -1268,6 +1269,11 @@
 
         function renderFieldBuilder() {
             const list = document.getElementById("form-builder-list");
+            const activeEl = document.activeElement;
+            const activeFieldKey = activeEl?.dataset?.fieldKey || "";
+            const activeSelStart = typeof activeEl?.selectionStart === "number" ? activeEl.selectionStart : null;
+            const activeSelEnd = typeof activeEl?.selectionEnd === "number" ? activeEl.selectionEnd : null;
+
             if (!sessionState.formFields.length) {
                 list.innerHTML = '<p class="text-xs text-slate-400 italic">Aún no se han agregado campos al formulario. Usa los botones superiores (+ input, + select, + textarea, + button).</p>';
                 return;
@@ -1284,7 +1290,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
                             <div class="sm:col-span-2">
                                 <label class="block text-[10px] font-bold text-slate-500 uppercase">Campo</label>
-                                <select onchange="updateFormFieldProp('${f.id}', 'tag', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 font-semibold">
+                                <select data-field-key="${f.id}:tag" onchange="updateFormFieldProp('${f.id}', 'tag', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 font-semibold">
                                     <option value="input" ${f.tag === "input" ? "selected" : ""}>input</option>
                                     <option value="select" ${f.tag === "select" ? "selected" : ""}>select</option>
                                     <option value="textarea" ${f.tag === "textarea" ? "selected" : ""}>textarea</option>
@@ -1295,7 +1301,7 @@
                             <div class="sm:col-span-2">
                                 <label class="block text-[10px] font-bold text-slate-500 uppercase">type</label>
                                 ${isInput ? `
-                                    <select onchange="updateFormFieldProp('${f.id}', 'type', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
+                                    <select data-field-key="${f.id}:type" onchange="updateFormFieldProp('${f.id}', 'type', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
                                         <option value="text" ${f.type === "text" ? "selected" : ""}>text</option>
                                         <option value="int" ${f.type === "int" ? "selected" : ""}>int</option>
                                         <option value="date" ${f.type === "date" ? "selected" : ""}>date</option>
@@ -1305,7 +1311,7 @@
                                         <option value="checkbox" ${f.type === "checkbox" ? "selected" : ""}>checkbox</option>
                                     </select>
                                 ` : isButton ? `
-                                    <select onchange="updateFormFieldProp('${f.id}', 'type', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
+                                    <select data-field-key="${f.id}:type" onchange="updateFormFieldProp('${f.id}', 'type', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
                                         <option value="submit" ${f.type === "submit" ? "selected" : ""}>submit</option>
                                         <option value="button" ${f.type === "button" ? "selected" : ""}>button</option>
                                         <option value="reset" ${f.type === "reset" ? "selected" : ""}>reset</option>
@@ -1317,7 +1323,7 @@
 
                             <div class="sm:col-span-2">
                                 <label class="block text-[10px] font-bold text-slate-500 uppercase">Ubicación</label>
-                                <select onchange="updateFormFieldProp('${f.id}', 'placement', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
+                                <select data-field-key="${f.id}:placement" onchange="updateFormFieldProp('${f.id}', 'placement', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
                                     <option value="beside" ${placementVal === "beside" ? "selected" : ""}>Al costado</option>
                                     <option value="next_line" ${placementVal === "next_line" ? "selected" : ""}>Línea siguiente</option>
                                 </select>
@@ -1325,17 +1331,17 @@
 
                             <div class="sm:col-span-2">
                                 <label class="block text-[10px] font-bold text-slate-500 uppercase">Etiqueta</label>
-                                <input type="text" value="${f.label || ""}" oninput="updateFormFieldProp('${f.id}', 'label', this.value)" placeholder="Ej. Cédula_Paciente" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
+                                <input type="text" data-field-key="${f.id}:label" value="${(f.label || "").replace(/"/g, "&quot;")}" oninput="updateFormFieldProp('${f.id}', 'label', this.value)" placeholder="Ej. Cédula_Paciente" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
                             </div>
 
                             <div class="sm:col-span-2">
                                 <label class="block text-[10px] font-bold text-slate-500 uppercase">name=""</label>
-                                <input type="text" value="${f.name || ""}" oninput="updateFormFieldProp('${f.id}', 'name', this.value)" placeholder="Ej. cedula_paciente" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 font-mono">
+                                <input type="text" data-field-key="${f.id}:name" value="${(f.name || "").replace(/"/g, "&quot;")}" oninput="updateFormFieldProp('${f.id}', 'name', this.value)" placeholder="Ej. cedula_paciente" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 font-mono">
                             </div>
 
                             <div class="sm:col-span-1 flex flex-col items-center">
                                 <label class="block text-[10px] font-bold text-slate-500 uppercase">required</label>
-                                <input type="checkbox" ${f.required ? "checked" : ""} onchange="updateFormFieldProp('${f.id}', 'required', this.checked)" class="mt-1.5 w-4 h-4">
+                                <input type="checkbox" data-field-key="${f.id}:required" ${f.required ? "checked" : ""} onchange="updateFormFieldProp('${f.id}', 'required', this.checked)" class="mt-1.5 w-4 h-4">
                             </div>
 
                             <div class="sm:col-span-1 text-right pt-3">
@@ -1346,34 +1352,44 @@
                         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
                             <div class="${isSelect ? "sm:col-span-4" : "sm:col-span-6"}">
                                 <label class="block text-[10px] font-bold text-slate-500 uppercase">placeholder</label>
-                                <input type="text" value="${f.placeholder || ""}" oninput="updateFormFieldProp('${f.id}', 'placeholder', this.value)" placeholder="Ej. V-12345678" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
+                                <input type="text" data-field-key="${f.id}:placeholder" value="${(f.placeholder || "").replace(/"/g, "&quot;")}" oninput="updateFormFieldProp('${f.id}', 'placeholder', this.value)" placeholder="Ej. V-12345678" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
                             </div>
 
                             <div class="sm:col-span-2">
                                 <label class="block text-[10px] font-bold text-slate-500 uppercase">limit</label>
-                                <input type="text" value="${f.limit || ""}" oninput="updateFormFieldProp('${f.id}', 'limit', this.value)" placeholder="Ej. 10" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 font-mono">
+                                <input type="text" data-field-key="${f.id}:limit" value="${(f.limit || "").replace(/"/g, "&quot;")}" oninput="updateFormFieldProp('${f.id}', 'limit', this.value)" placeholder="Ej. 10" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 font-mono">
                             </div>
 
                             <div class="sm:col-span-2">
                                 <label class="block text-[10px] font-bold text-slate-500 uppercase">limit-min</label>
-                                <input type="text" value="${f.limitMin || ""}" oninput="updateFormFieldProp('${f.id}', 'limitMin', this.value)" placeholder="Ej. 1" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 font-mono">
+                                <input type="text" data-field-key="${f.id}:limitMin" value="${(f.limitMin || "").replace(/"/g, "&quot;")}" oninput="updateFormFieldProp('${f.id}', 'limitMin', this.value)" placeholder="Ej. 1" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 font-mono">
                             </div>
 
                             <div class="sm:col-span-2">
                                 <label class="block text-[10px] font-bold text-slate-500 uppercase">limit-max</label>
-                                <input type="text" value="${f.limitMax || ""}" oninput="updateFormFieldProp('${f.id}', 'limitMax', this.value)" placeholder="Ej. 100" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 font-mono">
+                                <input type="text" data-field-key="${f.id}:limitMax" value="${(f.limitMax || "").replace(/"/g, "&quot;")}" oninput="updateFormFieldProp('${f.id}', 'limitMax', this.value)" placeholder="Ej. 100" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 font-mono">
                             </div>
 
                             ${isSelect ? `
                                 <div class="sm:col-span-2">
                                     <label class="block text-[10px] font-bold text-slate-500 uppercase">Opciones (,)</label>
-                                    <input type="text" value="${f.options || ""}" oninput="updateFormFieldProp('${f.id}', 'options', this.value)" placeholder="Ej. Medicina General, Pediatría, Cardiología, Traumatología" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
+                                    <input type="text" data-field-key="${f.id}:options" value="${(f.options || "").replace(/"/g, "&quot;")}" oninput="updateFormFieldProp('${f.id}', 'options', this.value)" placeholder="Ej. Medicina General, Pediatría, Cardiología, Traumatología" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
                                 </div>
                             ` : ""}
                         </div>
                     </div>
                 `;
             }).join("");
+
+            if (activeFieldKey) {
+                const restored = list.querySelector(`[data-field-key="${activeFieldKey}"]`);
+                if (restored) {
+                    restored.focus();
+                    if (activeSelStart !== null && activeSelEnd !== null && typeof restored.setSelectionRange === "function") {
+                        try { restored.setSelectionRange(activeSelStart, activeSelEnd); } catch (e) {}
+                    }
+                }
+            }
         }
 
         function renderLiveFormPreview() {
@@ -1426,14 +1442,30 @@
             if (isApplyingRemote || !window.firebaseAvailable || !window.db || !groupDocId) return;
             sessionState.theory = collectTheoryData();
 
+            const indicator = document.getElementById("realtime-sync-indicator");
+            if (indicator) {
+                indicator.textContent = "⏳ Sincronizando...";
+                indicator.className = "bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-full font-semibold";
+            }
+
             try {
                 const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
                 await updateDoc(doc(window.db, COLLECTION_NAME, groupDocId), {
                     theory: sessionState.theory,
-                    formFields: sessionState.formFields
+                    formFields: sessionState.formFields,
+                    lastUpdatedBy: sessionState.currentUser || "",
+                    updatedAt: Date.now()
                 });
+                if (indicator) {
+                    indicator.textContent = "✓ Sincronizado en tiempo real";
+                    indicator.className = "bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-semibold";
+                }
             } catch (e) {
                 console.error("Error sincronizando:", e);
+                if (indicator) {
+                    indicator.textContent = "⚠️ Reintentando sincronización";
+                    indicator.className = "bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full font-semibold";
+                }
             }
         }
 
@@ -1454,36 +1486,48 @@
                     }
 
                     const active = document.activeElement;
-                    const typing = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT");
-                    if (!typing) {
-                        isApplyingRemote = true;
-                        applyRemoteTheory(data.theory || {});
-                        sessionState.formFields = data.formFields || [];
+                    const activeTheoryKey = active?.classList?.contains("theory-sync") ? active.dataset.t : "";
+                    const activeRadioName = active?.classList?.contains("theory-radio") ? active.name : "";
+                    const activeFieldKey = active?.dataset?.fieldKey || "";
+
+                    isApplyingRemote = true;
+                    applyRemoteTheory(data.theory || {}, activeTheoryKey, activeRadioName);
+                    sessionState.formFields = data.formFields || [];
+                    if (!activeFieldKey) {
                         renderFieldBuilder();
-                        renderLiveFormPreview();
-                        isApplyingRemote = false;
+                    }
+                    renderLiveFormPreview();
+                    isApplyingRemote = false;
+
+                    const indicator = document.getElementById("realtime-sync-indicator");
+                    if (indicator && data.lastUpdatedBy) {
+                        indicator.textContent = `🔄 En vivo · Último cambio: ${data.lastUpdatedBy}`;
+                        indicator.className = "bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-semibold";
                     }
                 });
             });
         }
 
-        function applyRemoteTheory(theory) {
+        function applyRemoteTheory(theory, skipTheoryKey = "", skipRadioName = "") {
             const p1 = theory.p1 || {};
             Object.entries(p1).forEach(([k, val]) => {
+                if (k === skipTheoryKey) return;
                 const el = document.querySelector(`.theory-sync[data-t="${k}"]`);
                 if (el && el.value !== val) el.value = val;
             });
 
             const p2 = theory.p2 || {};
             Object.entries(p2).forEach(([name, val]) => {
+                if (name === skipRadioName) return;
                 if (val) {
                     const r = document.querySelector(`input[name="${name}"][value="${val}"]`);
-                    if (r) r.checked = true;
+                    if (r && !r.checked) r.checked = true;
                 }
             });
 
             const p3 = theory.p3 || {};
             Object.entries(p3).forEach(([k, val]) => {
+                if (k === skipTheoryKey) return;
                 const el = document.querySelector(`.theory-sync[data-t="${k}"]`);
                 if (el && el.value !== val) el.value = val;
             });
