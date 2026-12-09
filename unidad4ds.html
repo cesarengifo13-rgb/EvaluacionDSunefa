@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -519,6 +518,7 @@
         let exitGuardAttached = false;
         let lastExitTimestamp = 0;
         let dailyAppointments = [];
+        let syncDebounceId = null;
 
         let teacherAuthenticated = false;
         let unsubscribeTeacherGroup = null;
@@ -1194,10 +1194,26 @@
 
         function attachTheoryListeners() {
             document.querySelectorAll(".theory-sync").forEach((el) => {
-                el.addEventListener("input", () => syncChangesToFirebase());
+                el.addEventListener("input", (e) => {
+                    if (isApplyingRemote) return;
+                    const key = e.target.dataset.t;
+                    const section = key.startsWith("p1_") ? "p1" : "p3";
+                    sessionState.theory = sessionState.theory || { p1: {}, p2: {}, p3: {} };
+                    sessionState.theory[section] = sessionState.theory[section] || {};
+                    sessionState.theory[section][key] = e.target.value;
+                    scheduleFirebaseSync({ [`theory.${section}.${key}`]: e.target.value });
+                });
             });
             document.querySelectorAll(".theory-radio").forEach((el) => {
-                el.addEventListener("change", () => syncChangesToFirebase());
+                el.addEventListener("change", (e) => {
+                    if (isApplyingRemote) return;
+                    const name = e.target.name;
+                    const val = e.target.value;
+                    sessionState.theory = sessionState.theory || { p1: {}, p2: {}, p3: {} };
+                    sessionState.theory.p2 = sessionState.theory.p2 || {};
+                    sessionState.theory.p2[name] = val;
+                    scheduleFirebaseSync({ [`theory.p2.${name}`]: val });
+                });
             });
         }
 
@@ -1219,6 +1235,44 @@
             });
 
             return { p1, p2, p3 };
+        }
+
+        let pendingPatchFields = {};
+
+        function scheduleFirebaseSync(patchFields = {}) {
+            if (isApplyingRemote || !window.firebaseAvailable || !window.db || !groupDocId) return;
+            pendingPatchFields = {
+                ...pendingPatchFields,
+                ...patchFields,
+                lastUpdatedBy: sessionState.currentUser || "",
+                updatedAt: Date.now()
+            };
+
+            const indicator = document.getElementById("realtime-sync-indicator");
+            if (indicator) {
+                indicator.textContent = "⏳ Sincronizando...";
+                indicator.className = "bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-full font-semibold";
+            }
+
+            if (syncDebounceId) clearTimeout(syncDebounceId);
+            syncDebounceId = setTimeout(async () => {
+                const patchToSend = { ...pendingPatchFields };
+                pendingPatchFields = {};
+                try {
+                    const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+                    await updateDoc(doc(window.db, COLLECTION_NAME, groupDocId), patchToSend);
+                    if (indicator) {
+                        indicator.textContent = "✓ Sincronizado en tiempo real";
+                        indicator.className = "bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-semibold";
+                    }
+                } catch (e) {
+                    console.error("Error sincronizando:", e);
+                    if (indicator) {
+                        indicator.textContent = "⚠️ Reintentando sincronización";
+                        indicator.className = "bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full font-semibold";
+                    }
+                }
+            }, 120);
         }
 
         window.addFormField = function(tag = "input", inputType = "text") {
@@ -1438,35 +1492,13 @@
             `).join("");
         }
 
-        async function syncChangesToFirebase() {
+        function syncChangesToFirebase() {
             if (isApplyingRemote || !window.firebaseAvailable || !window.db || !groupDocId) return;
             sessionState.theory = collectTheoryData();
-
-            const indicator = document.getElementById("realtime-sync-indicator");
-            if (indicator) {
-                indicator.textContent = "⏳ Sincronizando...";
-                indicator.className = "bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-full font-semibold";
-            }
-
-            try {
-                const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
-                await updateDoc(doc(window.db, COLLECTION_NAME, groupDocId), {
-                    theory: sessionState.theory,
-                    formFields: sessionState.formFields,
-                    lastUpdatedBy: sessionState.currentUser || "",
-                    updatedAt: Date.now()
-                });
-                if (indicator) {
-                    indicator.textContent = "✓ Sincronizado en tiempo real";
-                    indicator.className = "bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-semibold";
-                }
-            } catch (e) {
-                console.error("Error sincronizando:", e);
-                if (indicator) {
-                    indicator.textContent = "⚠️ Reintentando sincronización";
-                    indicator.className = "bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full font-semibold";
-                }
-            }
+            scheduleFirebaseSync({
+                theory: sessionState.theory,
+                formFields: sessionState.formFields
+            });
         }
 
         function subscribeToGroupRealtime() {
@@ -1477,7 +1509,16 @@
                 unsubscribeDoc = onSnapshot(doc(window.db, COLLECTION_NAME, groupDocId), (snap) => {
                     if (!snap.exists()) return;
                     const data = snap.data();
-                    sessionState = { ...sessionState, ...data };
+
+                    sessionState = {
+                        ...sessionState,
+                        ...data,
+                        theory: {
+                            p1: { ...(sessionState.theory?.p1 || {}), ...(data.theory?.p1 || {}) },
+                            p2: { ...(sessionState.theory?.p2 || {}), ...(data.theory?.p2 || {}) },
+                            p3: { ...(sessionState.theory?.p3 || {}), ...(data.theory?.p3 || {}) }
+                        }
+                    };
                     updateHeaderGroupInfo();
 
                     if (data.status === "finalizado") {
@@ -1486,12 +1527,10 @@
                     }
 
                     const active = document.activeElement;
-                    const activeTheoryKey = active?.classList?.contains("theory-sync") ? active.dataset.t : "";
-                    const activeRadioName = active?.classList?.contains("theory-radio") ? active.name : "";
                     const activeFieldKey = active?.dataset?.fieldKey || "";
 
                     isApplyingRemote = true;
-                    applyRemoteTheory(data.theory || {}, activeTheoryKey, activeRadioName);
+                    applyRemoteTheory(sessionState.theory || {}, active);
                     sessionState.formFields = data.formFields || [];
                     if (!activeFieldKey) {
                         renderFieldBuilder();
@@ -1508,34 +1547,38 @@
             });
         }
 
-        function applyRemoteTheory(theory, skipTheoryKey = "", skipRadioName = "") {
+        function applyRemoteTheory(theory, activeEl = null) {
             const p1 = theory.p1 || {};
             Object.entries(p1).forEach(([k, val]) => {
-                if (k === skipTheoryKey) return;
                 const el = document.querySelector(`.theory-sync[data-t="${k}"]`);
-                if (el && el.value !== val) el.value = val;
+                if (el && el !== activeEl && el.value !== (val ?? "")) {
+                    el.value = val ?? "";
+                }
             });
 
             const p2 = theory.p2 || {};
             Object.entries(p2).forEach(([name, val]) => {
-                if (name === skipRadioName) return;
                 if (val) {
                     const r = document.querySelector(`input[name="${name}"][value="${val}"]`);
-                    if (r && !r.checked) r.checked = true;
+                    if (r && r !== activeEl && !r.checked) {
+                        r.checked = true;
+                    }
                 }
             });
 
             const p3 = theory.p3 || {};
             Object.entries(p3).forEach(([k, val]) => {
-                if (k === skipTheoryKey) return;
                 const el = document.querySelector(`.theory-sync[data-t="${k}"]`);
-                if (el && el.value !== val) el.value = val;
+                if (el && el !== activeEl && el.value !== (val ?? "")) {
+                    el.value = val ?? "";
+                }
             });
         }
 
         window.finishEvaluation = async function(forcedByExit = false) {
             if (timerId) clearInterval(timerId);
             if (unsubscribeDoc) unsubscribeDoc();
+            if (syncDebounceId) clearTimeout(syncDebounceId);
 
             sessionState.theory = collectTheoryData();
             sessionState.theoryScore = Number(sessionState.theoryScore || 0);
@@ -1926,4 +1969,3 @@
     </script>
 </body>
 </html>
-
