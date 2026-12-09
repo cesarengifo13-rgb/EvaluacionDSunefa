@@ -37,7 +37,7 @@
             <div class="flex items-center gap-3">
                 <div class="bg-white text-blue-900 font-bold p-2.5 rounded-xl text-xl tracking-wider shadow">UNEFA</div>
                 <div>
-                    <h1 class="text-base md:text-lg font-bold">Diseño de Sistemas - Taller N° 2 (10% · 15 Pts)</h1>
+                    <h1 class="text-base md:text-lg font-bold">Diseño de Sistemas - Taller N° 2 (10%)</h1>
                     <p class="text-xs text-blue-200">Núcleo Guárico Sede Tucupido | Semestre 6 · Sección 06S-2633 | Prof. Cesar E. Rengifo S.</p>
                 </div>
             </div>
@@ -69,7 +69,7 @@
             <div class="text-center space-y-1">
                 <span class="bg-blue-100 text-blue-800 border border-blue-300 text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-widest">Evaluación Grupal en Tiempo Real</span>
                 <h2 class="text-2xl font-bold pt-2 text-slate-900">Acceso al Taller N° 2</h2>
-                <p class="text-xs text-slate-600">Tiempo: 90 minutos · Valor: 15 puntos (10%) · Máx. 2 salidas de pantalla por grupo</p>
+                <p class="text-xs text-slate-600">Tiempo: 90 minutos · Teoría: 15 pts · Práctica: 5 pts · Máx. 2 salidas de pantalla por grupo</p>
             </div>
 
             <div class="flex rounded-xl bg-slate-100 p-1 border border-slate-200">
@@ -169,7 +169,7 @@
                 <div>
                     <span class="bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase">👁️ Tiempo Real · PDFs y Calificación Práctica</span>
                     <h2 class="text-xl font-bold text-slate-900 mt-1.5">Supervisión y Corrección — Taller N° 2</h2>
-                    <p class="text-xs text-slate-600">La teoría se corrige automáticamente (10 pts); aquí evalúas la parte práctica (5 pts), descargas el PDF con corrección o eliminas datos de prueba.</p>
+                    <p class="text-xs text-slate-600">La teoría se corrige automáticamente (15 pts); aquí evalúas la parte práctica (5 pts), descargas el PDF con corrección o eliminas datos de prueba.</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <button type="button" onclick="loadTeacherGroupsList()" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">
@@ -208,7 +208,7 @@
 
                 <!-- Calificación Manual Solo de la Parte Práctica (Máx 5 pts) -->
                 <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-4 space-y-3 text-xs">
-                    <h4 class="font-bold text-amber-950">Corrección de la Parte Práctica (0.00 - 5.00 pts) · Teoría Automática (Máx. 10.00 pts)</h4>
+                    <h4 class="font-bold text-amber-950">Corrección de la Parte Práctica (0.00 - 5.00 pts) · Teoría Automática (Máx. 15.00 pts)</h4>
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
                         <div class="sm:col-span-3">
                             <label class="block text-[11px] font-bold text-slate-700 mb-1">Nota Práctica (0 - 5):</label>
@@ -230,13 +230,18 @@
                 <!-- Respuestas en tiempo real (Solo Lectura) -->
                 <fieldset disabled class="space-y-5 opacity-95 text-xs">
                     <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
-                        <h4 class="font-bold text-slate-900">Parte Teórica (Corregida Automáticamente)</h4>
+                        <h4 class="font-bold text-slate-900">Parte Teórica (Corregida Automáticamente · Máx. 15 Pts)</h4>
                         <div id="t-live-theory" class="space-y-2"></div>
                     </div>
 
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                        <h4 class="font-bold text-slate-900">Ejercicio Práctico — Vista Previa del Formulario en Tiempo Real</h4>
+                        <div id="t-live-practical-preview" class="bg-white border border-slate-200 rounded-xl p-4 space-y-3"></div>
+                    </div>
+
                     <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
-                        <h4 class="font-bold text-slate-900">Ejercicio Práctico (Campos del Formulario Web)</h4>
-                        <div id="t-live-practical" class="space-y-2"></div>
+                        <h4 class="font-bold text-slate-900">Ejercicio Práctico — Código HTML Generado del Formulario</h4>
+                        <pre id="t-live-practical-code" class="bg-slate-900 text-emerald-300 rounded-xl p-4 overflow-x-auto text-[11px] font-mono leading-relaxed"></pre>
                     </div>
                 </fieldset>
             </div>
@@ -250,16 +255,16 @@
 
             <div class="bg-white border border-slate-200 rounded-2xl p-3 shadow flex flex-col sm:flex-row gap-2">
                 <button type="button" id="eval-tab-theory" onclick="switchExamTab('theory')" class="flex-1 py-3 px-4 rounded-xl text-xs md:text-sm font-bold transition bg-blue-700 text-white shadow">
-                    📘 Pestaña 1: Parte Teórica (10 Pts)
+                    📘 Pestaña 1: Parte Teórica (15 Pts)
                 </button>
                 <button type="button" id="eval-tab-practical" onclick="switchExamTab('practical')" class="flex-1 py-3 px-4 rounded-xl text-xs md:text-sm font-bold transition bg-slate-100 text-slate-700 hover:bg-slate-200">
                     🛠️ Pestaña 2: Ejercicio Práctico - Formulario Web (5 Pts)
                 </button>
             </div>
 
-            <!-- PESTAÑA 1: PARTE TEÓRICA -->
+            <!-- PESTAÑA 1: PARTE TEÓRICA (15 PTS) -->
             <div id="tab-content-theory" class="space-y-6">
-                <!-- I PARTE: COMPLETACIÓN (5 PTS) -->
+                <!-- I PARTE: COMPLETACIÓN (1 PT C/U · 5 PTS) -->
                 <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xl space-y-4">
                     <div class="border-b border-slate-200 pb-2">
                         <h3 class="text-base font-bold text-slate-900">I PARTE: COMPLETACIÓN (Valor: 5 Puntos · 1 pt c/u)</h3>
@@ -289,7 +294,7 @@
                     </div>
                 </div>
 
-                <!-- II PARTE: SELECCIÓN SIMPLE (4 PTS) -->
+                <!-- II PARTE: SELECCIÓN SIMPLE (1 PT C/U · 4 PTS) -->
                 <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xl space-y-4">
                     <div class="border-b border-slate-200 pb-2">
                         <h3 class="text-base font-bold text-slate-900">II PARTE: SELECCIÓN SIMPLE (Valor: 4 Puntos · 1 pt c/u)</h3>
@@ -330,27 +335,27 @@
                     </div>
                 </div>
 
-                <!-- III PARTE: DESARROLLO (1 PT POR PREGUNTA / CORREGIDA AUTOMÁTICAMENTE) -->
+                <!-- III PARTE: DESARROLLO (6 PTS: P1=2, P2=2, P3=1, P4=1) -->
                 <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xl space-y-4">
                     <div class="border-b border-slate-200 pb-2">
-                        <h3 class="text-base font-bold text-slate-900">III PARTE: DESARROLLO (Corrección Automática)</h3>
-                        <p class="text-xs text-slate-600 mt-1">Explique de forma concisa y fundamentada los siguientes aspectos teóricos.</p>
+                        <h3 class="text-base font-bold text-slate-900">III PARTE: DESARROLLO (Valor: 6 Puntos · Preg. 1 y 2: 2 pts c/u · Preg. 3 y 4: 1 pt c/u)</h3>
+                        <p class="text-xs text-slate-600 mt-1">Explique de forma concisa y fundamentada los siguientes aspectos teóricos (corrección automática).</p>
                     </div>
                     <div class="space-y-4 text-sm">
                         <div>
-                            <label class="block text-slate-700 mb-1.5 font-medium">1. Explique dos (2) diferencias clave entre el diseño de una página de Intranet y un sitio web público de Internet (considerando audiencia, objetivos y seguridad).</label>
+                            <label class="block text-slate-700 mb-1.5 font-medium">1. Explique dos (2) diferencias clave entre el diseño de una página de Intranet y un sitio web público de Internet (considerando audiencia, objetivos y seguridad). (2 pts)</label>
                             <textarea data-t="p3_1" rows="3" class="theory-sync w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" placeholder="Redacte su respuesta..."></textarea>
                         </div>
                         <div>
-                            <label class="block text-slate-700 mb-1.5 font-medium">2. Nombre al menos 3 prototipos de baja fidelidad y 3 de alta fidelidad.</label>
+                            <label class="block text-slate-700 mb-1.5 font-medium">2. Nombre al menos 3 prototipos de baja fidelidad y 3 de alta fidelidad. (2 pts)</label>
                             <textarea data-t="p3_2" rows="3" class="theory-sync w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" placeholder="Redacte su respuesta..."></textarea>
                         </div>
                         <div>
-                            <label class="block text-slate-700 mb-1.5 font-medium">3. Nombre al menos 4 tipos de campos que se emplean en el desarrollo de formularios HTML y explique en qué momento y para qué se utiliza.</label>
+                            <label class="block text-slate-700 mb-1.5 font-medium">3. Nombre al menos 4 tipos de campos que se emplean en el desarrollo de formularios HTML y explique en qué momento y para qué se utiliza. (1 pt)</label>
                             <textarea data-t="p3_3" rows="3" class="theory-sync w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" placeholder="Redacte su respuesta..."></textarea>
                         </div>
                         <div>
-                            <label class="block text-slate-700 mb-1.5 font-medium">4. Nombre 5 atributos de los campos input y explique para qué sirven.</label>
+                            <label class="block text-slate-700 mb-1.5 font-medium">4. Nombre 5 atributos de los campos input y explique para qué sirven. (1 pt)</label>
                             <textarea data-t="p3_4" rows="3" class="theory-sync w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" placeholder="Redacte su respuesta..."></textarea>
                         </div>
                     </div>
@@ -426,7 +431,7 @@
             <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-3xl">✓</div>
             <h2 class="text-2xl font-bold text-slate-900">Evaluación Registrada</h2>
             <p class="text-sm text-slate-600">Grupo: <strong id="final-group-name"></strong> · Integrantes: <strong id="final-members-text"></strong></p>
-            <p class="text-sm text-slate-700">Parte Teórica (automática): <strong id="final-theory-score-text">0.00 / 10.00 pts</strong></p>
+            <p class="text-sm text-slate-700">Parte Teórica (automática): <strong id="final-theory-score-text">0.00 / 15.00 pts</strong></p>
             <div class="flex flex-wrap justify-center gap-3 pt-2">
                 <button type="button" onclick="downloadStudentPDF()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-6 py-3 rounded-xl transition shadow text-sm">
                     📥 Descargar PDF del Grupo
@@ -448,6 +453,8 @@
         const DURATION_SECONDS = 90 * 60;
         const TEACHER_ACCESS_KEY = "t2ds2026";
         const MAX_GROUP_EXITS = 2;
+        const THEORY_MAX_POINTS = 15;
+        const PRACTICAL_MAX_POINTS = 5;
         const VALID_INPUT_TYPES = ["text", "int", "date", "tel", "email", "radio"];
 
         const PRESET_GROUPS = {
@@ -489,6 +496,136 @@
             refreshStartedGroups();
             attachTheoryListeners();
         });
+
+        function groupFieldsIntoRows(fields) {
+            const rows = [];
+            (fields || []).forEach((f, idx) => {
+                const startNewRow = idx === 0 || f.placement === "next_line" || rows.length === 0;
+                if (startNewRow) {
+                    rows.push([f]);
+                } else {
+                    rows[rows.length - 1].push(f);
+                }
+            });
+            return rows;
+        }
+
+        function buildFormPreviewHTML(fields) {
+            if (!fields || !fields.length) {
+                return '<p class="text-slate-400 italic">El formulario aparecerá aquí a medida que el grupo agregue campos.</p>';
+            }
+
+            const rows = groupFieldsIntoRows(fields);
+            return rows.map((rowFields) => {
+                const colsClass = rowFields.length === 1 ? "grid-cols-1" : `grid-cols-1 md:grid-cols-${Math.min(rowFields.length, 3)}`;
+                const innerHtml = rowFields.map((f) => {
+                    const reqAttr = f.required ? "required" : "";
+                    const reqBadge = f.required ? ' <span class="text-red-600 font-bold">*</span>' : "";
+                    const nameAttr = f.name ? `name="${f.name}"` : "";
+                    const phAttr = f.placeholder ? `placeholder="${f.placeholder}"` : "";
+                    const lbl = f.label || f.name || f.tag;
+
+                    if (f.tag === "input") {
+                        if (f.type === "radio") {
+                            return `
+                                <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1">
+                                    <label class="font-bold text-slate-700">${lbl}${reqBadge}</label>
+                                    <label class="flex items-center gap-2 pt-1">
+                                        <input type="radio" ${nameAttr} ${reqAttr} value="${f.placeholder || "Opción 1"}">
+                                        <span>${f.placeholder || "Opción"}</span>
+                                    </label>
+                                </div>
+                            `;
+                        }
+                        if (f.type === "int") {
+                            return `
+                                <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1">
+                                    <label class="block font-bold text-slate-700">${lbl}${reqBadge}</label>
+                                    <input type="number" step="1" inputmode="numeric" ${nameAttr} ${phAttr} ${reqAttr} class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                                </div>
+                            `;
+                        }
+                        return `
+                            <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1">
+                                <label class="block font-bold text-slate-700">${lbl}${reqBadge}</label>
+                                <input type="${f.type || "text"}" ${nameAttr} ${phAttr} ${reqAttr} class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                            </div>
+                        `;
+                    }
+
+                    if (f.tag === "select") {
+                        const opts = (f.options || "").split(",").map((s) => s.trim()).filter(Boolean);
+                        return `
+                            <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1">
+                                <label class="block font-bold text-slate-700">${lbl}${reqBadge}</label>
+                                <select ${nameAttr} ${reqAttr} class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                                    <option value="">-- Seleccione --</option>
+                                    ${opts.map((o) => `<option value="${o}">${o}</option>`).join("")}
+                                </select>
+                            </div>
+                        `;
+                    }
+
+                    if (f.tag === "textarea") {
+                        return `
+                            <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1">
+                                <label class="block font-bold text-slate-700">${lbl}${reqBadge}</label>
+                                <textarea ${nameAttr} ${phAttr} ${reqAttr} rows="2" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white"></textarea>
+                            </div>
+                        `;
+                    }
+
+                    if (f.tag === "button") {
+                        return `
+                            <div class="pt-1">
+                                <button type="${f.type || "submit"}" ${nameAttr} class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-5 py-2.5 rounded-xl transition shadow">
+                                    ${lbl || "Registrar Cita"}
+                                </button>
+                            </div>
+                        `;
+                    }
+
+                    return "";
+                }).join("");
+
+                return `<div class="grid ${colsClass} gap-3">${innerHtml}</div>`;
+            }).join("");
+        }
+
+        function buildFormHTMLCode(fields) {
+            if (!fields || !fields.length) {
+                return '<form id="formulario_citas">\n  <!-- Sin campos agregados aún -->\n</form>';
+            }
+
+            const lines = ['<form id="formulario_citas">'];
+            (fields || []).forEach((f) => {
+                const reqStr = f.required ? " required" : "";
+                const nameStr = f.name ? ` name="${f.name}"` : "";
+                const phStr = f.placeholder ? ` placeholder="${f.placeholder}"` : "";
+                const lbl = f.label || f.name || f.tag;
+
+                if (f.tag === "input") {
+                    const htmlType = f.type === "int" ? "number" : (f.type || "text");
+                    const extraNum = f.type === "int" ? ' step="1" inputmode="numeric"' : "";
+                    lines.push(`  <label>${lbl}</label>`);
+                    lines.push(`  <input type="${htmlType}"${extraNum}${nameStr}${phStr}${reqStr}>`);
+                } else if (f.tag === "select") {
+                    lines.push(`  <label>${lbl}</label>`);
+                    lines.push(`  <select${nameStr}${reqStr}>`);
+                    (f.options || "").split(",").map((s) => s.trim()).filter(Boolean).forEach((o) => {
+                        lines.push(`    <option value="${o}">${o}</option>`);
+                    });
+                    lines.push(`  </select>`);
+                } else if (f.tag === "textarea") {
+                    lines.push(`  <label>${lbl}</label>`);
+                    lines.push(`  <textarea${nameStr}${phStr}${reqStr}></textarea>`);
+                } else if (f.tag === "button") {
+                    lines.push(`  <button type="${f.type || "submit"}"${nameStr}>${lbl || "Registrar Cita"}</button>`);
+                }
+            });
+            lines.push("</form>");
+            return lines.join("\n");
+        }
 
         // --- CONTROL DE SALIDA DE PANTALLA DEL GRUPO (MÁX. 2 SALIDAS) ---
         function attachExitListeners() {
@@ -610,7 +747,7 @@
                                 </div>
                                 <p class="text-slate-600"><strong>Integrantes:</strong> ${(data.members || []).join(", ") || "Sin integrantes"}</p>
                                 <p class="text-slate-600"><strong>Salidas:</strong> ${data.exitCount || 0} / ${MAX_GROUP_EXITS}</p>
-                                <p class="text-slate-700 font-semibold">Teoría: ${tPts}/10 · Práctica: ${pPts}/5 · Total: ${totPts}/15</p>
+                                <p class="text-slate-700 font-semibold">Teoría: ${tPts}/${THEORY_MAX_POINTS} · Práctica: ${pPts}/${PRACTICAL_MAX_POINTS} · Total: ${totPts}/${THEORY_MAX_POINTS + PRACTICAL_MAX_POINTS}</p>
                             </div>
                             <button type="button" onclick="watchTeacherGroupRealtime('${d.id}')" class="bg-blue-800 hover:bg-blue-900 text-white font-bold py-2 px-3 rounded-xl transition text-xs">
                                 👁️ Supervisar y Calificar Práctica
@@ -675,7 +812,7 @@
             const totPts = tPts + pPts;
 
             document.getElementById("t-live-group-title").textContent = `${data.groupName || data.id} · ${data.status === "finalizado" ? "Finalizado" : "En proceso"}`;
-            document.getElementById("t-live-group-meta").textContent = `Integrantes: ${(data.members || []).join(", ") || "N/A"} | Salidas: ${data.exitCount || 0}/${MAX_GROUP_EXITS} | Teoría: ${tPts.toFixed(2)}/10 + Práctica: ${pPts.toFixed(2)}/5 = Total: ${totPts.toFixed(2)}/15.00 pts`;
+            document.getElementById("t-live-group-meta").textContent = `Integrantes: ${(data.members || []).join(", ") || "N/A"} | Salidas: ${data.exitCount || 0}/${MAX_GROUP_EXITS} | Teoría: ${tPts.toFixed(2)}/${THEORY_MAX_POINTS} + Práctica: ${pPts.toFixed(2)}/${PRACTICAL_MAX_POINTS} = Total: ${totPts.toFixed(2)}/${THEORY_MAX_POINTS + PRACTICAL_MAX_POINTS}.00 pts`;
 
             const hasSavedPdf = Boolean(data.pdfBase64 && typeof data.pdfBase64 === "string" && data.pdfBase64.startsWith("data:application/pdf"));
             const pdfStatusEl = document.getElementById("t-live-pdf-status");
@@ -707,20 +844,16 @@
                 : '<p class="text-slate-400 italic">Sin respuestas teóricas aún.</p>';
 
             const fields = data.formFields || [];
-            document.getElementById("t-live-practical").innerHTML = fields.length
-                ? fields.map((f) => {
-                    const posLabel = f.placement === "next_line" ? "Línea siguiente" : "Al costado";
-                    return `<div class="bg-white border border-slate-200 rounded p-2 font-mono text-[11px] text-slate-800">&lt;${f.tag}${f.type ? ` type="${f.type}"` : ""}&gt; name="${f.name || ""}" placeholder="${f.placeholder || ""}" required=${Boolean(f.required)} [${posLabel}]</div>`;
-                }).join("")
-                : '<p class="text-slate-400 italic">Sin campos agregados en el formulario aún.</p>';
+            document.getElementById("t-live-practical-preview").innerHTML = buildFormPreviewHTML(fields);
+            document.getElementById("t-live-practical-code").textContent = buildFormHTMLCode(fields);
         }
 
         window.saveTeacherPracticalGrade = async function() {
             if (!selectedTeacherGroupData || !selectedTeacherGroupData.id || !window.firebaseAvailable || !window.db) return;
             const rawP = parseFloat(document.getElementById("teacher-practical-grade-input").value);
-            const practicalPts = Math.max(0, Math.min(5, Number.isNaN(rawP) ? 0 : rawP));
+            const practicalPts = Math.max(0, Math.min(PRACTICAL_MAX_POINTS, Number.isNaN(rawP) ? 0 : rawP));
             const theoryPts = Number(selectedTeacherGroupData.theoryScore ?? calculateTheoryScoreFromData(selectedTeacherGroupData.theory || {}));
-            const totalPts = Math.min(15, theoryPts + practicalPts);
+            const totalPts = Math.min(THEORY_MAX_POINTS + PRACTICAL_MAX_POINTS, theoryPts + practicalPts);
             const feedback = document.getElementById("teacher-feedback-input").value.trim();
 
             const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
@@ -740,7 +873,6 @@
         window.downloadSelectedTeacherPDF = function() {
             if (!selectedTeacherGroupData) return;
             const safeName = (selectedTeacherGroupData.groupName || selectedTeacherGroupData.id || "Grupo").replace(/\s+/g, "_");
-            // El PDF del profesor SIEMPRE incluye la corrección y calificación
             buildPDFDocument(selectedTeacherGroupData, true).save(`Taller2_Correccion_${safeName}.pdf`);
         };
 
@@ -1140,96 +1272,7 @@
         }
 
         function renderLiveFormPreview() {
-            const container = document.getElementById("live-form-fields");
-            if (!sessionState.formFields.length) {
-                container.innerHTML = '<p class="text-slate-400 italic">El formulario aparecerá aquí a medida que agregues campos.</p>';
-                return;
-            }
-
-            const rows = [];
-            sessionState.formFields.forEach((f, idx) => {
-                const startNewRow = idx === 0 || f.placement === "next_line" || rows.length === 0;
-                if (startNewRow) {
-                    rows.push([f]);
-                } else {
-                    rows[rows.length - 1].push(f);
-                }
-            });
-
-            container.innerHTML = rows.map((rowFields) => {
-                const colsClass = rowFields.length === 1 ? "grid-cols-1" : `grid-cols-1 md:grid-cols-${Math.min(rowFields.length, 3)}`;
-                const innerHtml = rowFields.map((f) => {
-                    const reqAttr = f.required ? "required" : "";
-                    const reqBadge = f.required ? ' <span class="text-red-600 font-bold">*</span>' : "";
-                    const nameAttr = f.name ? `name="${f.name}"` : "";
-                    const phAttr = f.placeholder ? `placeholder="${f.placeholder}"` : "";
-                    const lbl = f.label || f.name || f.tag;
-
-                    if (f.tag === "input") {
-                        if (f.type === "radio") {
-                            return `
-                                <div class="bg-white border border-slate-200 rounded-lg p-3 space-y-1">
-                                    <label class="font-bold text-slate-700">${lbl}${reqBadge}</label>
-                                    <label class="flex items-center gap-2 pt-1">
-                                        <input type="radio" ${nameAttr} ${reqAttr} value="${f.placeholder || "Opción 1"}">
-                                        <span>${f.placeholder || "Opción"}</span>
-                                    </label>
-                                </div>
-                            `;
-                        }
-                        if (f.type === "int") {
-                            return `
-                                <div class="bg-white border border-slate-200 rounded-lg p-3 space-y-1">
-                                    <label class="block font-bold text-slate-700">${lbl}${reqBadge}</label>
-                                    <input type="number" step="1" inputmode="numeric" ${nameAttr} ${phAttr} ${reqAttr} class="w-full border border-slate-300 rounded px-2.5 py-1.5">
-                                </div>
-                            `;
-                        }
-                        return `
-                            <div class="bg-white border border-slate-200 rounded-lg p-3 space-y-1">
-                                <label class="block font-bold text-slate-700">${lbl}${reqBadge}</label>
-                                <input type="${f.type || "text"}" ${nameAttr} ${phAttr} ${reqAttr} class="w-full border border-slate-300 rounded px-2.5 py-1.5">
-                            </div>
-                        `;
-                    }
-
-                    if (f.tag === "select") {
-                        const opts = (f.options || "").split(",").map((s) => s.trim()).filter(Boolean);
-                        return `
-                            <div class="bg-white border border-slate-200 rounded-lg p-3 space-y-1">
-                                <label class="block font-bold text-slate-700">${lbl}${reqBadge}</label>
-                                <select ${nameAttr} ${reqAttr} class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
-                                    <option value="">-- Seleccione --</option>
-                                    ${opts.map((o) => `<option value="${o}">${o}</option>`).join("")}
-                                </select>
-                            </div>
-                        `;
-                    }
-
-                    if (f.tag === "textarea") {
-                        return `
-                            <div class="bg-white border border-slate-200 rounded-lg p-3 space-y-1">
-                                <label class="block font-bold text-slate-700">${lbl}${reqBadge}</label>
-                                <textarea ${nameAttr} ${phAttr} ${reqAttr} rows="2" class="w-full border border-slate-300 rounded px-2.5 py-1.5"></textarea>
-                            </div>
-                        `;
-                    }
-
-                    if (f.tag === "button") {
-                        return `
-                            <div class="pt-1">
-                                <button type="${f.type || "submit"}" ${nameAttr} class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-5 py-2.5 rounded-xl transition shadow">
-                                    ${lbl || "Registrar Cita"}
-                                </button>
-                            </div>
-                        `;
-                    }
-
-                    return "";
-                }).join("");
-
-                return `<div class="grid ${colsClass} gap-3">${innerHtml}</div>`;
-            }).join("");
+            document.getElementById("live-form-fields").innerHTML = buildFormPreviewHTML(sessionState.formFields);
         }
 
         window.handlePreviewFormSubmit = function(event) {
@@ -1342,14 +1385,16 @@
             });
         }
 
-        // Corrección automática de la Parte Teórica (Máx. 10 puntos)
+        // Corrección automática de la Parte Teórica (Máx. 15 puntos):
+        // Parte I: 5 preguntas x 1 pt = 5 pts
+        // Parte II: 4 preguntas x 1 pt = 4 pts
+        // Parte III: p3_1 = 2 pts, p3_2 = 2 pts, p3_3 = 1 pt, p3_4 = 1 pt = 6 pts
         function calculateTheoryScoreFromData(t) {
             const p1 = t.p1 || {};
             const p2 = t.p2 || {};
             const p3 = t.p3 || {};
             let pts = 0;
 
-            // I Parte: Completación (5 pts)
             const p1Checks = [
                 (p1.p1_1 || "").toLowerCase().includes("captura"),
                 (p1.p1_2 || "").toLowerCase().includes("prototipo"),
@@ -1359,19 +1404,17 @@
             ];
             p1Checks.forEach((ok) => { if (ok) pts += 1; });
 
-            // II Parte: Selección Simple (4 pts)
             if (p2.p2_1 === "b") pts += 1;
             if (p2.p2_2 === "c") pts += 1;
             if (p2.p2_3 === "b") pts += 1;
             if (p2.p2_4 === "a") pts += 1;
 
-            // III Parte: Desarrollo (1 pt por pregunta redactada)
-            if ((p3.p3_1 || "").trim().length > 5) pts += 1;
-            if ((p3.p3_2 || "").trim().length > 5) pts += 1;
+            if ((p3.p3_1 || "").trim().length > 5) pts += 2;
+            if ((p3.p3_2 || "").trim().length > 5) pts += 2;
             if ((p3.p3_3 || "").trim().length > 5) pts += 1;
             if ((p3.p3_4 || "").trim().length > 5) pts += 1;
 
-            return Math.min(10, pts);
+            return Math.min(THEORY_MAX_POINTS, pts);
         }
 
         window.finishEvaluation = async function(forcedByExit = false) {
@@ -1381,7 +1424,7 @@
             sessionState.theory = collectTheoryData();
             sessionState.theoryScore = calculateTheoryScoreFromData(sessionState.theory);
             sessionState.practicalScore = Number(sessionState.practicalScore || 0);
-            sessionState.score = Math.min(15, Number(sessionState.theoryScore) + Number(sessionState.practicalScore));
+            sessionState.score = Math.min(THEORY_MAX_POINTS + PRACTICAL_MAX_POINTS, Number(sessionState.theoryScore) + Number(sessionState.practicalScore));
             sessionState.status = "finalizado";
 
             const generatedPdf = buildPDFDocument(sessionState, true);
@@ -1414,10 +1457,9 @@
             document.getElementById("final-group-name").textContent = data.groupName || sessionState.groupName;
             document.getElementById("final-members-text").textContent = (data.members || sessionState.members || []).join(", ");
             const tPts = Number(data.theoryScore ?? calculateTheoryScoreFromData(data.theory || {})).toFixed(2);
-            document.getElementById("final-theory-score-text").textContent = `${tPts} / 10.00 pts`;
+            document.getElementById("final-theory-score-text").textContent = `${tPts} / ${THEORY_MAX_POINTS}.00 pts`;
         }
 
-        // includeCorrection = false para el PDF del grupo; includeCorrection = true para el PDF del profesor
         function buildPDFDocument(data, includeCorrection) {
             const { jsPDF } = window.jspdf;
             const pdf = new jsPDF();
@@ -1440,7 +1482,7 @@
                 const pPts = Number(data.practicalScore ?? 0).toFixed(2);
                 const totPts = Number(data.score ?? (parseFloat(tPts) + parseFloat(pPts))).toFixed(2);
                 pdf.setFont("helvetica", "bold");
-                pdf.text(`Corrección — Teoría: ${tPts}/10.00 pts | Práctica: ${pPts}/5.00 pts | Total: ${totPts}/15.00 pts`, 20, y);
+                pdf.text(`Corrección — Teoría: ${tPts}/${THEORY_MAX_POINTS}.00 pts | Práctica: ${pPts}/${PRACTICAL_MAX_POINTS}.00 pts | Total: ${totPts}/${THEORY_MAX_POINTS + PRACTICAL_MAX_POINTS}.00 pts`, 20, y);
                 y += 6;
                 pdf.setFont("helvetica", "normal");
                 if (data.teacherFeedback) {
@@ -1480,7 +1522,6 @@
             return pdf;
         }
 
-        // PDF para los chicos: SIN corrección del docente
         window.downloadStudentPDF = function() {
             const safeName = (sessionState.groupName || "Grupo").replace(/\s+/g, "_");
             buildPDFDocument(sessionState, false).save(`Taller2_${safeName}.pdf`);
