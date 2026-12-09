@@ -1,7 +1,4 @@
-¡Listo! Se integró el cálculo automático en tiempo real para que, a medida que el profesor ingrese o modifique la puntuación de cada pregunta de Teoría (0 hasta el valor de cada pregunta) y/o modifique la Nota Práctica (0 a 5 pts), se actualicen de inmediato:
- * Subtotal Teórico (0.00 / 15.00 pts) y sincronización automática con la casilla Nota Teoría (0 - 15).
- * Nota Práctica (0.00 / 5.00 pts).
- * Valor Total Obtenido (Teoría + Práctica sobre 20.00 pts), visible tanto en la tarjeta resumen del Módulo del Profesor como en el encabezado de supervisión del grupo y en el PDF con corrección.
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -403,7 +400,7 @@
                                 <button type="button" onclick="addFormField('button', 'submit')" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">+ button</button>
                             </div>
                         </div>
-                        <p class="text-[11px] text-slate-500">Configura cada campo con su elemento (<strong>input</strong>, <strong>select</strong>, <strong>button</strong>, <strong>textarea</strong>), <strong>type</strong> (en input: <strong>text</strong>, <strong>int</strong>, <strong>date</strong>, <strong>tel</strong>, <strong>email</strong>, <strong>radio</strong>, <strong>checkbox</strong>), ubicación (<strong>Al costado</strong> o <strong>Línea siguiente</strong>), <strong>name</strong>, <strong>placeholder</strong>, <strong>required</strong> y atributos <strong>limit</strong>, <strong>limit-max</strong> y <strong>limit-min</strong>.</p>
+                        <p class="text-[11px] text-slate-500">Configura cada campo con su elemento (<strong>input</strong>, <strong>select</strong>, <strong>button</strong>, <strong>textarea</strong>), <strong>type</strong> (en input: <strong>text</strong>, <strong>int</strong>, <strong>date</strong>, <strong>tel</strong>, <strong>email</strong>, <strong>radio</strong>, <strong>checkbox</strong>), ubicación (<strong>Al costado</strong> o <strong>Línea siguiente</strong>), <strong>name</strong>, <strong>placeholder</strong>, <strong>required</strong> y atributos <strong>limit</strong>, <strong>limit-max</strong> y <strong>limit-min</strong>. Si usas <strong>radio</strong> o <strong>checkbox</strong>, usa el mismo <strong>name</strong> para agruparlos y distintos <strong>placeholder</strong> para cada opción.</p>
                     </div>
 
                     <div id="form-builder-list" class="space-y-3"></div>
@@ -692,6 +689,12 @@
             return rows;
         }
 
+        function getEffectiveFieldName(f) {
+            const cleanName = (f.name || "").trim();
+            if (cleanName) return cleanName;
+            return f.id;
+        }
+
         function buildFormPreviewHTML(fields) {
             if (!fields || !fields.length) {
                 return '<p class="text-slate-400 italic">El formulario aparecerá aquí a medida que el grupo agregue campos.</p>';
@@ -703,32 +706,37 @@
                 const innerHtml = rowFields.map((f) => {
                     const reqAttr = f.required ? "required" : "";
                     const reqBadge = f.required ? ' <span class="text-red-600 font-bold">*</span>' : "";
-                    const nameAttr = f.name ? `name="${f.name}"` : "";
-                    const phAttr = f.placeholder ? `placeholder="${f.placeholder}"` : "";
+                    const effectiveName = getEffectiveFieldName(f);
+                    const nameAttr = `name="${escapeHtml(effectiveName)}"`;
+                    const phAttr = f.placeholder ? `placeholder="${escapeHtml(f.placeholder)}"` : "";
                     const limitAttrs = buildCustomLimitAttrs(f);
                     const limitHint = buildLimitHintText(f);
                     const lbl = f.label || f.name || f.tag;
 
                     if (f.tag === "input") {
                         if (f.type === "checkbox") {
+                            const optText = (f.placeholder || "").trim() || lbl || "Casilla de verificación";
+                            const optVal = (f.placeholder || "").trim() || "Seleccionado";
                             return `
                                 <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1">
-                                    <label class="font-bold text-slate-700">${lbl}${reqBadge}</label>
-                                    <label class="flex items-center gap-2 pt-1">
-                                        <input type="checkbox" ${nameAttr} ${reqAttr}${limitAttrs} value="${f.placeholder || "Seleccionado"}">
-                                        <span>${f.placeholder || "Casilla de verificación"}</span>
+                                    ${f.label ? `<label class="block font-bold text-slate-700">${escapeHtml(f.label)}${reqBadge}</label>` : ""}
+                                    <label class="flex items-center gap-2 pt-1 cursor-pointer">
+                                        <input type="checkbox" ${nameAttr} ${reqAttr}${limitAttrs} value="${escapeHtml(optVal)}">
+                                        <span>${escapeHtml(optText)}</span>
                                     </label>
                                     ${limitHint}
                                 </div>
                             `;
                         }
                         if (f.type === "radio") {
+                            const optText = (f.placeholder || "").trim() || lbl || "Opción";
+                            const optVal = (f.placeholder || "").trim() || f.id;
                             return `
                                 <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1">
-                                    <label class="font-bold text-slate-700">${lbl}${reqBadge}</label>
-                                    <label class="flex items-center gap-2 pt-1">
-                                        <input type="radio" ${nameAttr} ${reqAttr}${limitAttrs} value="${f.placeholder || "Opción 1"}">
-                                        <span>${f.placeholder || "Opción"}</span>
+                                    ${f.label ? `<label class="block font-bold text-slate-700">${escapeHtml(f.label)}${reqBadge}</label>` : ""}
+                                    <label class="flex items-center gap-2 pt-1 cursor-pointer">
+                                        <input type="radio" ${nameAttr} ${reqAttr}${limitAttrs} value="${escapeHtml(optVal)}">
+                                        <span>${escapeHtml(optText)}</span>
                                     </label>
                                     ${limitHint}
                                 </div>
@@ -737,7 +745,7 @@
                         if (f.type === "int") {
                             return `
                                 <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1">
-                                    <label class="block font-bold text-slate-700">${lbl}${reqBadge}</label>
+                                    <label class="block font-bold text-slate-700">${escapeHtml(lbl)}${reqBadge}</label>
                                     <input type="number" step="1" inputmode="numeric" ${nameAttr} ${phAttr} ${reqAttr}${limitAttrs} class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                                     ${limitHint}
                                 </div>
@@ -745,8 +753,8 @@
                         }
                         return `
                             <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1">
-                                <label class="block font-bold text-slate-700">${lbl}${reqBadge}</label>
-                                <input type="${f.type || "text"}" ${nameAttr} ${phAttr} ${reqAttr}${limitAttrs} class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                                <label class="block font-bold text-slate-700">${escapeHtml(lbl)}${reqBadge}</label>
+                                <input type="${escapeHtml(f.type || "text")}" ${nameAttr} ${phAttr} ${reqAttr}${limitAttrs} class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                                 ${limitHint}
                             </div>
                         `;
@@ -756,10 +764,10 @@
                         const opts = (f.options || "").split(",").map((s) => s.trim()).filter(Boolean);
                         return `
                             <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1">
-                                <label class="block font-bold text-slate-700">${lbl}${reqBadge}</label>
+                                <label class="block font-bold text-slate-700">${escapeHtml(lbl)}${reqBadge}</label>
                                 <select ${nameAttr} ${reqAttr}${limitAttrs} class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                                     <option value="">-- Seleccione --</option>
-                                    ${opts.map((o) => `<option value="${o}">${o}</option>`).join("")}
+                                    ${opts.map((o) => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join("")}
                                 </select>
                                 ${limitHint}
                             </div>
@@ -769,7 +777,7 @@
                     if (f.tag === "textarea") {
                         return `
                             <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1">
-                                <label class="block font-bold text-slate-700">${lbl}${reqBadge}</label>
+                                <label class="block font-bold text-slate-700">${escapeHtml(lbl)}${reqBadge}</label>
                                 <textarea ${nameAttr} ${phAttr} ${reqAttr}${limitAttrs} rows="2" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white"></textarea>
                                 ${limitHint}
                             </div>
@@ -779,8 +787,8 @@
                     if (f.tag === "button") {
                         return `
                             <div class="pt-1">
-                                <button type="${f.type || "submit"}" ${nameAttr}${limitAttrs} class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-5 py-2.5 rounded-xl transition shadow">
-                                    ${lbl || "Registrar Cita"}
+                                <button type="${escapeHtml(f.type || "submit")}" ${nameAttr}${limitAttrs} class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-5 py-2.5 rounded-xl transition shadow">
+                                    ${escapeHtml(lbl || "Registrar Cita")}
                                 </button>
                             </div>
                         `;
@@ -809,8 +817,9 @@
                 if (f.tag === "input") {
                     const htmlType = f.type === "int" ? "number" : (f.type || "text");
                     const extraNum = f.type === "int" ? ' step="1" inputmode="numeric"' : "";
+                    const valAttr = (f.type === "radio" || f.type === "checkbox") && f.placeholder ? ` value="${f.placeholder}"` : "";
                     lines.push(`  <label>${lbl}</label>`);
-                    lines.push(`  <input type="${htmlType}"${extraNum}${nameStr}${phStr}${reqStr}${limitStr}>`);
+                    lines.push(`  <input type="${htmlType}"${extraNum}${nameStr}${valAttr}${phStr}${reqStr}${limitStr}>`);
                 } else if (f.tag === "select") {
                     lines.push(`  <label>${lbl}</label>`);
                     lines.push(`  <select${nameStr}${reqStr}${limitStr}>`);
@@ -1560,6 +1569,7 @@
                 const isInput = f.tag === "input";
                 const isSelect = f.tag === "select";
                 const isButton = f.tag === "button";
+                const isChoiceInput = isInput && (f.type === "radio" || f.type === "checkbox");
                 const placementVal = f.placement || (idx === 0 ? "next_line" : "beside");
 
                 return `
@@ -1608,12 +1618,12 @@
 
                             <div class="sm:col-span-2">
                                 <label class="block text-[10px] font-bold text-slate-500 uppercase">Etiqueta</label>
-                                <input type="text" data-field-key="${f.id}:label" value="${escapeHtml(f.label || "")}" oninput="updateFormFieldProp('${f.id}', 'label', this.value)" placeholder="Ej. Cédula_Paciente" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
+                                <input type="text" data-field-key="${f.id}:label" value="${escapeHtml(f.label || "")}" oninput="updateFormFieldProp('${f.id}', 'label', this.value)" placeholder="${isChoiceInput ? "Ej. Turno" : "Ej. Cédula_Paciente"}" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
                             </div>
 
                             <div class="sm:col-span-2">
                                 <label class="block text-[10px] font-bold text-slate-500 uppercase">name=""</label>
-                                <input type="text" data-field-key="${f.id}:name" value="${escapeHtml(f.name || "")}" oninput="updateFormFieldProp('${f.id}', 'name', this.value)" placeholder="Ej. cedula_paciente" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 font-mono">
+                                <input type="text" data-field-key="${f.id}:name" value="${escapeHtml(f.name || "")}" oninput="updateFormFieldProp('${f.id}', 'name', this.value)" placeholder="${isChoiceInput ? "Ej. grupo_turno" : "Ej. cedula_paciente"}" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 font-mono">
                             </div>
 
                             <div class="sm:col-span-1 flex flex-col items-center">
@@ -1628,8 +1638,8 @@
 
                         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
                             <div class="${isSelect ? "sm:col-span-4" : "sm:col-span-6"}">
-                                <label class="block text-[10px] font-bold text-slate-500 uppercase">placeholder</label>
-                                <input type="text" data-field-key="${f.id}:placeholder" value="${escapeHtml(f.placeholder || "")}" oninput="updateFormFieldProp('${f.id}', 'placeholder', this.value)" placeholder="Ej. V-12345678" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase">${isChoiceInput ? "Texto / Valor de la opción" : "placeholder"}</label>
+                                <input type="text" data-field-key="${f.id}:placeholder" value="${escapeHtml(f.placeholder || "")}" oninput="updateFormFieldProp('${f.id}', 'placeholder', this.value)" placeholder="${isChoiceInput ? "Ej. Mañana (o Tarde)" : "Ej. V-12345678"}" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
                             </div>
 
                             <div class="sm:col-span-2">
@@ -1683,14 +1693,16 @@
                 if (f.tag === "button") return;
                 const colName = f.name || f.label || f.id;
                 cols.push(colName);
+                const effectiveName = getEffectiveFieldName(f);
+
                 if (f.tag === "input" && f.type === "checkbox") {
-                    const cb = form.querySelector(`input[type="checkbox"][name="${f.name}"]`);
-                    entry[colName] = cb && cb.checked ? (cb.value || "Sí") : "No";
+                    const checkedBoxes = Array.from(form.querySelectorAll(`input[type="checkbox"][name="${CSS.escape(effectiveName)}"]:checked`));
+                    entry[colName] = checkedBoxes.length ? checkedBoxes.map((cb) => cb.value).join(", ") : "No";
                 } else if (f.tag === "input" && f.type === "radio") {
-                    const checked = form.querySelector(`input[type="radio"][name="${f.name}"]:checked`);
-                    entry[colName] = checked ? checked.value : "";
+                    const checkedRadio = form.querySelector(`input[type="radio"][name="${CSS.escape(effectiveName)}"]:checked`);
+                    entry[colName] = checkedRadio ? checkedRadio.value : "";
                 } else {
-                    const el = form.elements[f.name];
+                    const el = form.elements[effectiveName];
                     entry[colName] = el ? el.value : "";
                 }
             });
