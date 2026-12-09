@@ -37,7 +37,7 @@
             <div class="flex items-center gap-3">
                 <div class="bg-white text-blue-900 font-bold p-2.5 rounded-xl text-xl tracking-wider shadow">UNEFA</div>
                 <div>
-                    <h1 class="text-base md:text-lg font-bold">Diseño de Sistemas - Taller N° 2 (10%)</h1>
+                    <h1 class="text-base md:text-lg font-bold">Diseño de Sistemas - Taller N° 2 (15%)</h1>
                     <p class="text-xs text-blue-200">Núcleo Guárico Sede Tucupido | Semestre 6 · Sección 06S-2633 | Prof. Cesar E. Rengifo S.</p>
                 </div>
             </div>
@@ -68,7 +68,7 @@
         <section id="view-setup" class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-xl space-y-6 max-w-2xl mx-auto">
             <div class="text-center space-y-1">
                 <span class="bg-blue-100 text-blue-800 border border-blue-300 text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-widest">Evaluación Grupal en Tiempo Real</span>
-                <h2 class="text-2xl font-bold pt-2 text-slate-900">Acceso al Taller N° 2</h2>
+                <h2 class="text-2xl font-bold pt-2 text-slate-900">Acceso al Taller N° 2 (15%)</h2>
                 <p class="text-xs text-slate-600">Tiempo: 90 minutos · Teoría: 15 pts · Práctica: 5 pts · Máx. 2 salidas de pantalla por grupo</p>
             </div>
 
@@ -168,7 +168,7 @@
             <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                 <div>
                     <span class="bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase">👁️ Tiempo Real · PDFs y Calificación Práctica</span>
-                    <h2 class="text-xl font-bold text-slate-900 mt-1.5">Supervisión y Corrección — Taller N° 2</h2>
+                    <h2 class="text-xl font-bold text-slate-900 mt-1.5">Supervisión y Corrección — Taller N° 2 (15%)</h2>
                     <p class="text-xs text-slate-600">La teoría se corrige automáticamente (15 pts); aquí evalúas la parte práctica (5 pts), descargas el PDF con corrección o eliminas datos de prueba.</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
@@ -429,7 +429,7 @@
         <!-- VISTA 3: RESUMEN FINAL Y PDF (SIN CORRECCIÓN DEL DOCENTE) -->
         <section id="view-results" class="hidden bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-xl text-center space-y-5 max-w-2xl mx-auto">
             <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-3xl">✓</div>
-            <h2 class="text-2xl font-bold text-slate-900">Evaluación Registrada</h2>
+            <h2 class="text-2xl font-bold text-slate-900">Evaluación Registrada (15%)</h2>
             <p class="text-sm text-slate-600">Grupo: <strong id="final-group-name"></strong> · Integrantes: <strong id="final-members-text"></strong></p>
             <p class="text-sm text-slate-700">Parte Teórica (automática): <strong id="final-theory-score-text">0.00 / 15.00 pts</strong></p>
             <div class="flex flex-wrap justify-center gap-3 pt-2">
@@ -1503,7 +1503,6 @@
             document.getElementById("final-theory-score-text").textContent = `${tPts} / ${THEORY_MAX_POINTS}.00 pts`;
         }
 
-        // Dibuja texto en negrita y subrayado en jsPDF
         function drawBoldUnderlinedText(pdf, text, x, y, maxWidth = 170, lineHeight = 5) {
             pdf.setFont("helvetica", "bold");
             const lines = pdf.splitTextToSize(text || "(Sin respuesta)", maxWidth);
@@ -1532,7 +1531,7 @@
 
             pdf.setFont("helvetica", "bold");
             pdf.setFontSize(13);
-            pdf.text("UNEFA - DISEÑO DE SISTEMAS (TALLER N° 2)", 20, y);
+            pdf.text("UNEFA - DISEÑO DE SISTEMAS (TALLER N° 2 · 15%)", 20, y);
             y += 8;
 
             pdf.setFont("helvetica", "normal");
@@ -1560,7 +1559,6 @@
 
             const t = data.theory || {};
 
-            // I PARTE: COMPLETACIÓN (pregunta y respuesta en el mismo espacio, subrayada y en negrita)
             ensureSpace(14);
             pdf.setFont("helvetica", "bold");
             pdf.setFontSize(11);
@@ -1583,7 +1581,6 @@
                 y = drawBoldUnderlinedText(pdf, `Respuesta: ${ans || "(Sin respuesta)"}`, 26, y, 166, 4.8) + 2.5;
             });
 
-            // II PARTE: SELECCIÓN SIMPLE
             ensureSpace(14);
             pdf.setFont("helvetica", "bold");
             pdf.setFontSize(11);
@@ -1606,7 +1603,6 @@
                 y = drawBoldUnderlinedText(pdf, `Seleccionada: ${selLabel}`, 26, y, 166, 4.8) + 2.5;
             });
 
-            // III PARTE: DESARROLLO
             ensureSpace(14);
             pdf.setFont("helvetica", "bold");
             pdf.setFontSize(11);
@@ -1628,7 +1624,6 @@
                 y = drawBoldUnderlinedText(pdf, `Respuesta: ${ans || "(Sin respuesta)"}`, 26, y, 166, 4.8) + 3;
             });
 
-            // IV PARTE: EJERCICIO PRÁCTICO — CAMPOS, VISTA Y CÓDIGO DEL FORMULARIO
             ensureSpace(16);
             pdf.setFont("helvetica", "bold");
             pdf.setFontSize(11);
@@ -1655,7 +1650,6 @@
                 });
             }
 
-            // Vista del formulario en PDF
             ensureSpace(14);
             y += 3;
             pdf.setFont("helvetica", "bold");
@@ -1691,7 +1685,6 @@
                 });
             }
 
-            // Código HTML del formulario en PDF
             ensureSpace(14);
             y += 3;
             pdf.setFont("helvetica", "bold");
