@@ -457,6 +457,49 @@
         const PRACTICAL_MAX_POINTS = 5;
         const VALID_INPUT_TYPES = ["text", "int", "date", "tel", "email", "radio"];
 
+        const THEORY_QUESTIONS_META = {
+            p1_1: "1. El proceso de obtención o recolección inicial de los datos directamente desde su fuente de origen (código QR, sensor, documento físico o encuesta) se denomina _________________________.",
+            p1_2: "2. Un _________________________ es una representación preliminar (de baja o alta fidelidad) de las pantallas, entradas y salidas de un sistema que permite validar requisitos antes de codificar.",
+            p1_3: "3. Una red privada de una organización orientada a usuarios internos autorizados, que requiere autenticación y prioriza la productividad operativa, se conoce como _________________________.",
+            p1_4: "4. El diseño de _________________________ web debe contar con etiquetas visibles, agrupación lógica de campos y validaciones claras para prevenir errores de digitación.",
+            p1_5: "5. Los prototipos estructurales rápidos en blanco y negro que definen la distribución de elementos sin detalles estéticos finales se denominan _________________________.",
+            p2_1: "1. ¿Cuál es la diferencia fundamental entre la captura de datos y el ingreso de datos?",
+            p2_2: "2. Al diseñar una salida impresa o exportación a PDF a partir de una pantalla web, ¿qué criterio técnico debe aplicarse?",
+            p2_3: "3. ¿Qué control de interfaz web es el más adecuado cuando un campo solo admite una opción entre un catálogo cerrado de 4 especialidades médicas?",
+            p2_4: "4. ¿Cuál es el objetivo principal de la validación de datos durante el ingreso en un formulario web?",
+            p3_1: "1. Explique dos (2) diferencias clave entre el diseño de una página de Intranet y un sitio web público de Internet (considerando audiencia, objetivos y seguridad). (2 pts)",
+            p3_2: "2. Nombre al menos 3 prototipos de baja fidelidad y 3 de alta fidelidad. (2 pts)",
+            p3_3: "3. Nombre al menos 4 tipos de campos que se emplean en el desarrollo de formularios HTML y explique en qué momento y para qué se utiliza. (1 pt)",
+            p3_4: "4. Nombre 5 atributos de los campos input y explique para qué sirven. (1 pt)"
+        };
+
+        const P2_OPTION_LABELS = {
+            p2_1: {
+                a: "a) La captura se realiza exclusivamente en almacenes analíticos y el ingreso en hojas de cálculo.",
+                b: "b) La captura recoge el dato en su fuente de origen, mientras que el ingreso lo carga, valida y almacena dentro del sistema de información.",
+                c: "c) La captura solo aplica a sitios públicos de Internet y el ingreso a documentos impresos.",
+                d: "d) No existe diferencia; ambos procesos ocurren únicamente al imprimir un reporte final."
+            },
+            p2_2: {
+                a: "a) Mantener visibles todos los botones de acción y barras de navegación para conservar la interactividad en el papel.",
+                b: "b) Usar fondos oscuros y tipografía muy pequeña para ahorrar hojas.",
+                c: "c) Ocultar controles interactivos innecesarios, cuidar márgenes y saltos de página, e incluir datos de identificación y fecha del documento.",
+                d: "d) Eliminar encabezados institucionales y nombres de participantes para reducir el archivo."
+            },
+            p2_3: {
+                a: "a) Área de texto libre (textarea) sin validación.",
+                b: "b) Lista desplegable (select) o botones de opción única (radio) vinculados al catálogo activo.",
+                c: "c) Casillas de verificación múltiple (checkbox) que permitan marcar todas a la vez.",
+                d: "d) Un selector de archivo binario."
+            },
+            p2_4: {
+                a: "a) Impedir el almacenamiento de registros incompletos, duplicados o con formatos erróneos, mostrando mensajes claros al usuario.",
+                b: "b) Aumentar el tiempo que tarda el operador en llenar cada pantalla.",
+                c: "c) Reemplazar por completo las restricciones de clave primaria y foránea de la base de datos.",
+                d: "d) Evitar que los usuarios puedan corregir sus errores antes de enviar el formulario."
+            }
+        };
+
         const PRESET_GROUPS = {
             g1: { label: "Grupo 1", members: ["Víctor Mota", "Eduardo Sifontes", "Reymari Jiménez"] },
             g2: { label: "Grupo 2", members: ["Juan Ojeda", "Estefani Itriago"] },
@@ -1460,10 +1503,32 @@
             document.getElementById("final-theory-score-text").textContent = `${tPts} / ${THEORY_MAX_POINTS}.00 pts`;
         }
 
+        // Dibuja texto en negrita y subrayado en jsPDF
+        function drawBoldUnderlinedText(pdf, text, x, y, maxWidth = 170, lineHeight = 5) {
+            pdf.setFont("helvetica", "bold");
+            const lines = pdf.splitTextToSize(text || "(Sin respuesta)", maxWidth);
+            pdf.setDrawColor(15, 23, 42);
+            lines.forEach((line, idx) => {
+                const currentY = y + idx * lineHeight;
+                pdf.text(line, x, currentY);
+                const textW = Math.min(maxWidth, pdf.getTextWidth(line));
+                pdf.line(x, currentY + 1.1, x + textW, currentY + 1.1);
+            });
+            pdf.setFont("helvetica", "normal");
+            return y + lines.length * lineHeight;
+        }
+
         function buildPDFDocument(data, includeCorrection) {
             const { jsPDF } = window.jspdf;
             const pdf = new jsPDF();
             let y = 20;
+
+            const ensureSpace = (needed = 12) => {
+                if (y + needed > 278) {
+                    pdf.addPage();
+                    y = 20;
+                }
+            };
 
             pdf.setFont("helvetica", "bold");
             pdf.setFontSize(13);
@@ -1472,8 +1537,8 @@
 
             pdf.setFont("helvetica", "normal");
             pdf.setFontSize(10);
-            pdf.text(`Grupo: ${data.groupName}`, 20, y);
-            y += 6;
+            pdf.text(`Grupo: ${data.groupName || ""}`, 20, y);
+            y += 5.5;
             pdf.text(`Integrantes: ${(data.members || []).join(", ")}`, 20, y);
             y += 6;
 
@@ -1488,37 +1553,163 @@
                 if (data.teacherFeedback) {
                     const fbLines = pdf.splitTextToSize(`Observación docente: ${data.teacherFeedback}`, 170);
                     pdf.text(fbLines, 20, y);
-                    y += fbLines.length * 5 + 3;
+                    y += fbLines.length * 5 + 2;
                 }
             }
             y += 4;
 
+            const t = data.theory || {};
+
+            // I PARTE: COMPLETACIÓN (pregunta y respuesta en el mismo espacio, subrayada y en negrita)
+            ensureSpace(14);
             pdf.setFont("helvetica", "bold");
-            pdf.text("PARTE TEÓRICA", 20, y);
+            pdf.setFontSize(11);
+            pdf.text("I PARTE: COMPLETACIÓN (5 Pts)", 20, y);
             y += 6;
+            pdf.setFontSize(9.5);
+
+            ["p1_1", "p1_2", "p1_3", "p1_4", "p1_5"].forEach((key) => {
+                const qText = THEORY_QUESTIONS_META[key] || key;
+                const ans = ((t.p1 && t.p1[key]) || "").trim();
+                const replaced = qText.replace(/_{5,}/, "");
+
+                ensureSpace(14);
+                pdf.setFont("helvetica", "normal");
+                const qLines = pdf.splitTextToSize(replaced, 170);
+                pdf.text(qLines, 22, y);
+                y += qLines.length * 4.8;
+
+                ensureSpace(7);
+                y = drawBoldUnderlinedText(pdf, `Respuesta: ${ans || "(Sin respuesta)"}`, 26, y, 166, 4.8) + 2.5;
+            });
+
+            // II PARTE: SELECCIÓN SIMPLE
+            ensureSpace(14);
+            pdf.setFont("helvetica", "bold");
+            pdf.setFontSize(11);
+            pdf.text("II PARTE: SELECCIÓN SIMPLE (4 Pts)", 20, y);
+            y += 6;
+            pdf.setFontSize(9.5);
+
+            ["p2_1", "p2_2", "p2_3", "p2_4"].forEach((key) => {
+                const qText = THEORY_QUESTIONS_META[key] || key;
+                const selVal = (t.p2 && t.p2[key]) || "";
+                const selLabel = selVal ? (P2_OPTION_LABELS[key]?.[selVal] || selVal) : "(Sin marcar)";
+
+                ensureSpace(12);
+                pdf.setFont("helvetica", "normal");
+                const qLines = pdf.splitTextToSize(qText, 170);
+                pdf.text(qLines, 22, y);
+                y += qLines.length * 4.8;
+
+                ensureSpace(8);
+                y = drawBoldUnderlinedText(pdf, `Seleccionada: ${selLabel}`, 26, y, 166, 4.8) + 2.5;
+            });
+
+            // III PARTE: DESARROLLO
+            ensureSpace(14);
+            pdf.setFont("helvetica", "bold");
+            pdf.setFontSize(11);
+            pdf.text("III PARTE: DESARROLLO (6 Pts)", 20, y);
+            y += 6;
+            pdf.setFontSize(9.5);
+
+            ["p3_1", "p3_2", "p3_3", "p3_4"].forEach((key) => {
+                const qText = THEORY_QUESTIONS_META[key] || key;
+                const ans = ((t.p3 && t.p3[key]) || "").trim();
+
+                ensureSpace(12);
+                pdf.setFont("helvetica", "normal");
+                const qLines = pdf.splitTextToSize(qText, 170);
+                pdf.text(qLines, 22, y);
+                y += qLines.length * 4.8;
+
+                ensureSpace(8);
+                y = drawBoldUnderlinedText(pdf, `Respuesta: ${ans || "(Sin respuesta)"}`, 26, y, 166, 4.8) + 3;
+            });
+
+            // IV PARTE: EJERCICIO PRÁCTICO — CAMPOS, VISTA Y CÓDIGO DEL FORMULARIO
+            ensureSpace(16);
+            pdf.setFont("helvetica", "bold");
+            pdf.setFontSize(11);
+            pdf.text("IV PARTE: EJERCICIO PRÁCTICO — FORMULARIO WEB (5 Pts)", 20, y);
+            y += 6;
+            pdf.setFontSize(9);
             pdf.setFont("helvetica", "normal");
-            ["p1", "p2", "p3"].forEach((sec) => {
-                Object.entries((data.theory && data.theory[sec]) || {}).forEach(([k, v]) => {
-                    if (y > 270) { pdf.addPage(); y = 20; }
-                    const lines = pdf.splitTextToSize(`${k}: ${v || "(Sin respuesta)"}`, 170);
-                    pdf.text(lines, 22, y);
-                    y += lines.length * 5 + 2;
+
+            const fields = data.formFields || [];
+            if (!fields.length) {
+                ensureSpace(8);
+                pdf.text("Sin campos agregados en el formulario.", 22, y);
+                y += 6;
+            } else {
+                fields.forEach((f) => {
+                    ensureSpace(7);
+                    const posLabel = f.placement === "next_line" ? "Línea siguiente" : "Al costado";
+                    const fLines = pdf.splitTextToSize(
+                        `- <${f.tag}${f.type ? ` type="${f.type}"` : ""}> etiqueta="${f.label || ""}" name="${f.name || ""}" placeholder="${f.placeholder || ""}" required=${Boolean(f.required)} [${posLabel}]`,
+                        170
+                    );
+                    pdf.text(fLines, 22, y);
+                    y += fLines.length * 4.6 + 1.5;
                 });
-            });
+            }
 
-            y += 6;
-            if (y > 260) { pdf.addPage(); y = 20; }
+            // Vista del formulario en PDF
+            ensureSpace(14);
+            y += 3;
             pdf.setFont("helvetica", "bold");
-            pdf.text("EJERCICIO PRÁCTICO - CAMPOS DEL FORMULARIO WEB", 20, y);
-            y += 6;
-            pdf.setFont("helvetica", "normal");
-            (data.formFields || []).forEach((f) => {
-                if (y > 270) { pdf.addPage(); y = 20; }
-                const posLabel = f.placement === "next_line" ? "Línea siguiente" : "Al costado";
-                pdf.text(`- <${f.tag}${f.type ? ` type="${f.type}"` : ""}> name="${f.name}" placeholder="${f.placeholder}" required=${Boolean(f.required)} [${posLabel}]`, 22, y);
-                y += 5;
+            pdf.setFontSize(10);
+            pdf.text("Vista del Formulario:", 20, y);
+            y += 5.5;
+            pdf.setFontSize(8.8);
+
+            const rows = groupFieldsIntoRows(fields);
+            if (!rows.length) {
+                ensureSpace(7);
+                pdf.setFont("helvetica", "normal");
+                pdf.text("[Vista vacía — sin campos]", 24, y);
+                y += 6;
+            } else {
+                rows.forEach((rowFields, rIdx) => {
+                    ensureSpace(11);
+                    pdf.setDrawColor(180, 190, 205);
+                    pdf.rect(22, y - 3.5, 168, 8.5);
+                    pdf.setFont("helvetica", "bold");
+                    const rowSummary = rowFields.map((f) => {
+                        const lbl = f.label || f.name || f.tag;
+                        const req = f.required ? "*" : "";
+                        const control = f.tag === "select" ? `[select: ${f.options || ""}]`
+                            : f.tag === "textarea" ? `[textarea: ${f.placeholder || ""}]`
+                            : f.tag === "button" ? `[button: ${lbl}]`
+                            : `[${f.type || "text"}: ${f.placeholder || ""}]`;
+                        return `${lbl}${req} ${control}`;
+                    }).join("   |   ");
+                    const vLines = pdf.splitTextToSize(`Fila ${rIdx + 1}: ${rowSummary}`, 164);
+                    pdf.text(vLines, 24, y + 1.5);
+                    y += Math.max(9.5, vLines.length * 4.4 + 4);
+                });
+            }
+
+            // Código HTML del formulario en PDF
+            ensureSpace(14);
+            y += 3;
+            pdf.setFont("helvetica", "bold");
+            pdf.setFontSize(10);
+            pdf.text("Código HTML del Formulario:", 20, y);
+            y += 5.5;
+            pdf.setFont("courier", "normal");
+            pdf.setFontSize(8.2);
+
+            const codeLines = buildFormHTMLCode(fields).split("\n");
+            codeLines.forEach((cLine) => {
+                ensureSpace(6);
+                const wrappedCode = pdf.splitTextToSize(cLine, 168);
+                pdf.text(wrappedCode, 22, y);
+                y += wrappedCode.length * 4.2;
             });
 
+            pdf.setFont("helvetica", "normal");
             return pdf;
         }
 
