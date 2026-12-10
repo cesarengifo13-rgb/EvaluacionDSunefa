@@ -1001,13 +1001,15 @@
                 await updateDoc(doc(window.db, COLLECTION_NAME, docId), {
                     exitCount: 0,
                     status: "en_proceso",
-                    forcedByExit: false
+                    forcedByExit: false,
+                    members: []
                 });
 
                 if (selectedTeacherGroupData && selectedTeacherGroupData.id === docId) {
                     selectedTeacherGroupData.exitCount = 0;
                     selectedTeacherGroupData.status = "en_proceso";
                     selectedTeacherGroupData.forcedByExit = false;
+                    selectedTeacherGroupData.members = [];
                     renderTeacherLiveDetail(selectedTeacherGroupData);
                 }
                 loadTeacherGroupsList();
