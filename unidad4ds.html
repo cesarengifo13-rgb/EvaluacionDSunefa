@@ -69,7 +69,7 @@
             <div class="text-center space-y-1">
                 <span class="bg-blue-100 text-blue-800 border border-blue-300 text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-widest">Evaluación Grupal en Tiempo Real</span>
                 <h2 class="text-2xl font-bold pt-2 text-slate-900">Acceso al Taller N° 2 (15%)</h2>
-                <p class="text-xs text-slate-600">Tiempo: 90 minutos · Teoría: 15 pts · Práctica: 5 pts · Máx. 2 salidas de pantalla por grupo</p>
+                <p class="text-xs text-slate-600">Tiempo: 90 minutos · Teoría: 15 pts · Práctica: 5 pts · Cierre automático al llegar a 2 salidas por grupo</p>
             </div>
 
             <div class="flex rounded-xl bg-slate-100 p-1 border border-slate-200">
@@ -269,7 +269,7 @@
         <!-- VISTA 2: EVALUACIÓN CON DOS PESTAÑAS -->
         <section id="view-exam" class="hidden space-y-6">
             <div class="bg-amber-50 border border-amber-300 rounded-xl px-4 py-2.5 text-xs text-amber-950 flex flex-wrap justify-between items-center gap-2">
-                <span><strong>Aviso de control:</strong> No salga de la pantalla de evaluación. Si el grupo supera <strong>2 salidas</strong>, la prueba se cerrará automáticamente.</span>
+                <span><strong>Aviso de control:</strong> No salga de la pantalla de evaluación. Al llegar a <strong>2 salidas</strong>, la prueba se cerrará automáticamente.</span>
                 <span id="realtime-sync-indicator" class="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-semibold">🔄 Sincronización grupal activa</span>
             </div>
 
@@ -936,13 +936,13 @@
             sessionState.exitCount = nextExits;
             updateHeaderGroupInfo();
 
-            if (nextExits > MAX_GROUP_EXITS) {
-                alert(`El grupo superó el límite de ${MAX_GROUP_EXITS} salidas de la pantalla de evaluación. La prueba se cerrará automáticamente.`);
+            if (nextExits >= MAX_GROUP_EXITS) {
+                alert(`El grupo alcanzó el límite de ${MAX_GROUP_EXITS} salidas de la pantalla de evaluación. La prueba se cerrará automáticamente.`);
                 await finishEvaluation(true);
                 return;
             }
 
-            alert(`Atención: Ha salido de la pantalla de evaluación. Salidas del grupo: ${nextExits} de ${MAX_GROUP_EXITS}. Si superan ${MAX_GROUP_EXITS}, la prueba se cerrará automáticamente.`);
+            alert(`Atención: Ha salido de la pantalla de evaluación. Salidas del grupo: ${nextExits} de ${MAX_GROUP_EXITS}. Al llegar a ${MAX_GROUP_EXITS} salidas, la prueba se cerrará automáticamente.`);
 
             if (window.firebaseAvailable && window.db && groupDocId) {
                 const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
@@ -993,20 +993,25 @@
 
         window.resetGroupExits = async function(docId, groupLabel = "") {
             if (!teacherAuthenticated || !docId || !window.firebaseAvailable || !window.db) return;
-            const confirmReset = confirm(`¿Desea resetear a 0 las salidas de pantalla del grupo "${groupLabel || docId}"?`);
+            const confirmReset = confirm(`¿Desea resetear a 0 las salidas de pantalla del grupo "${groupLabel || docId}" y habilitar nuevamente su ingreso/evaluación?`);
             if (!confirmReset) return;
 
             try {
                 const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
                 await updateDoc(doc(window.db, COLLECTION_NAME, docId), {
-                    exitCount: 0
+                    exitCount: 0,
+                    status: "en_proceso",
+                    forcedByExit: false
                 });
 
                 if (selectedTeacherGroupData && selectedTeacherGroupData.id === docId) {
                     selectedTeacherGroupData.exitCount = 0;
+                    selectedTeacherGroupData.status = "en_proceso";
+                    selectedTeacherGroupData.forcedByExit = false;
                     renderTeacherLiveDetail(selectedTeacherGroupData);
                 }
                 loadTeacherGroupsList();
+                refreshStartedGroups();
             } catch (e) {
                 console.error("Error reseteando salidas del grupo:", e);
                 alert("No se pudieron resetear las salidas del grupo.");
@@ -1064,7 +1069,7 @@
                                 <button type="button" onclick="watchTeacherGroupRealtime('${d.id}')" class="flex-1 bg-blue-800 hover:bg-blue-900 text-white font-bold py-2 px-3 rounded-xl transition text-xs">
                                     👁️ Supervisar
                                 </button>
-                                <button type="button" onclick="resetGroupExits('${d.id}', '${jsSafeGroupTitle}')" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold py-2 px-3 rounded-xl transition text-xs" title="Resetear salidas de pantalla a 0">
+                                <button type="button" onclick="resetGroupExits('${d.id}', '${jsSafeGroupTitle}')" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold py-2 px-3 rounded-xl transition text-xs" title="Resetear salidas de pantalla a 0 y reactivar grupo">
                                     ↩️ Resetear Salidas
                                 </button>
                             </div>
@@ -1090,6 +1095,7 @@
             selectedTeacherGroupData = null;
             document.getElementById("teacher-live-detail").classList.add("hidden");
             loadTeacherGroupsList();
+            refreshStartedGroups();
         };
 
         window.deleteAllGroupsData = async function() {
@@ -1106,6 +1112,7 @@
             selectedTeacherGroupData = null;
             document.getElementById("teacher-live-detail").classList.add("hidden");
             loadTeacherGroupsList();
+            refreshStartedGroups();
         };
 
         window.watchTeacherGroupRealtime = async function(docId) {
@@ -1478,6 +1485,9 @@
 
         function enterExamWorkspace() {
             document.getElementById("view-setup").classList.add("hidden");
+            document.getElementById("view-results").classList.add("hidden");
+            document.getElementById("view-teacher-login").classList.add("hidden");
+            document.getElementById("view-teacher-dashboard").classList.add("hidden");
             document.getElementById("view-exam").classList.remove("hidden");
             document.getElementById("header-timer-container").classList.remove("hidden");
             document.getElementById("header-timer-container").classList.add("flex");
@@ -1898,6 +1908,16 @@
                         return;
                     }
 
+                    const examSection = document.getElementById("view-exam");
+                    const resultsSection = document.getElementById("view-results");
+                    if (examSection && examSection.classList.contains("hidden") && resultsSection && !resultsSection.classList.contains("hidden")) {
+                        resultsSection.classList.add("hidden");
+                        examSection.classList.remove("hidden");
+                        document.getElementById("header-timer-container").classList.remove("hidden");
+                        document.getElementById("header-timer-container").classList.add("flex");
+                        startTimer();
+                    }
+
                     const active = document.activeElement;
                     const activeFieldKey = active?.dataset?.fieldKey || "";
 
@@ -1950,7 +1970,6 @@
 
         window.finishEvaluation = async function(forcedByExit = false) {
             if (timerId) clearInterval(timerId);
-            if (unsubscribeDoc) unsubscribeDoc();
             if (syncDebounceId) clearTimeout(syncDebounceId);
 
             sessionState.theory = collectTheoryData();
@@ -1984,13 +2003,17 @@
         };
 
         function showFinalResults(data) {
+            if (timerId) clearInterval(timerId);
             document.getElementById("view-exam").classList.add("hidden");
             document.getElementById("header-timer-container").classList.add("hidden");
+            document.getElementById("header-timer-container").classList.remove("flex");
             document.getElementById("view-results").classList.remove("hidden");
 
             document.getElementById("final-group-name").textContent = data.groupName || sessionState.groupName;
             document.getElementById("final-members-text").textContent = (data.members || sessionState.members || []).join(", ");
-            document.getElementById("final-review-status-text").textContent = "Enviada para corrección del profesor (Teoría 15 pts + Práctica 5 pts)";
+            document.getElementById("final-review-status-text").textContent = data.forcedByExit
+                ? "Cerrada automáticamente por alcanzar 2 salidas (en espera de reseteo del profesor o corrección)"
+                : "Enviada para corrección del profesor (Teoría 15 pts + Práctica 5 pts)";
         }
 
         function drawInlineBlankAnswerInQuestion(pdf, questionText, answerText, x, y, maxWidth = 170, lineHeight = 4.8) {
